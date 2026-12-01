@@ -5,6 +5,7 @@ import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 import com.eventsky.app.common.constants.TraceConstant;
+import com.eventsky.app.common.response.ApiErrorDetail;
 import com.eventsky.app.common.response.ApiResponse;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
@@ -31,6 +32,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -99,6 +101,15 @@ class GlobalExceptionHandlerTest {
 				.andExpect(jsonPath("$.error.traceId").value("trace-test"))
 				.andExpect(jsonPath("$.data").doesNotExist())
 				.andExpect(jsonPath("$.error.detail").doesNotExist());
+	}
+
+	@Test
+	void baseExceptionWithDetailReturnDetailList() throws Exception {
+		mockMvc.perform(get("/probe/base-detail"))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.error.code").value("VALIDATION_ERROR"))
+				.andExpect(jsonPath("$.error.detail[0].field").value("size"))
+				.andExpect(jsonPath("$.error.detail[0].issue").value("too big"));
 	}
 
 	@Test
@@ -176,6 +187,12 @@ class GlobalExceptionHandlerTest {
 		@GetMapping("/probe/base")
 		String base() {
 			throw new BaseException(HttpStatus.CONFLICT, "EVENT_INVALID_STATE", "event is not editable");
+		}
+
+		@GetMapping("/probe/base-detail")
+		String baseDetail() {
+			throw new BaseException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Validation failed",
+					List.of(new ApiErrorDetail("size", "too big")));
 		}
 
 		@PostMapping("/probe/body")
