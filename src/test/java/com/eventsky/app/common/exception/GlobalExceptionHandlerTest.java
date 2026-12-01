@@ -1,6 +1,11 @@
 package com.eventsky.app.common.exception;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import com.eventsky.app.common.constants.TraceConstant;
+import com.eventsky.app.common.response.ApiResponse;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Valid;
@@ -9,9 +14,13 @@ import jakarta.validation.constraints.NotBlank;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotWritableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.test.web.servlet.MockMvc;
@@ -24,6 +33,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Set;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -34,19 +44,49 @@ import static org.hamcrest.Matchers.containsString;
 
 class GlobalExceptionHandlerTest {
 
+	private final GlobalExceptionHandler handler = new GlobalExceptionHandler();
+	private final ListAppender<ILoggingEvent> logAppender = new ListAppender<>();
+	private final Logger handlerLogger = (Logger) LoggerFactory.getLogger(GlobalExceptionHandler.class);
 	private MockMvc mockMvc;
 
 	@BeforeEach
 	void setUp() {
 		MDC.put(TraceConstant.MDC_KEY, "trace-test");
+		logAppender.start();
+		handlerLogger.addAppender(logAppender);
 		mockMvc = MockMvcBuilders.standaloneSetup(new ProbeController())
-				.setControllerAdvice(new GlobalExceptionHandler())
+				.setControllerAdvice(handler)
 				.build();
 	}
 
 	@AfterEach
-	void clearMdc() {
+	void tearDown() {
 		MDC.clear();
+		handlerLogger.detachAppender(logAppender);
+		logAppender.stop();
+	}
+
+	@Test
+	void springServerErrorIsLoggedWithTraceIdAndStillReturnApiResponse() {
+		ResponseEntity<Object> response = handler.handleExceptionInternal(new HttpMessageNotWritableException("cannot write"),
+				null, new HttpHeaders(), HttpStatus.INTERNAL_SERVER_ERROR, null);
+
+		assertThat(response.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
+		assertThat(((ApiResponse<?>) response.getBody()).error().code()).isEqualTo("INTERNAL_SERVER_ERROR");
+		assertThat(logAppender.list).hasSize(1);
+		ILoggingEvent event = logAppender.list.get(0);
+		assertThat(event.getLevel()).isEqualTo(Level.ERROR);
+		assertThat(event.getFormattedMessage()).contains("status=500").contains("traceId=trace-test");
+		assertThat(event.getThrowableProxy().getMessage()).isEqualTo("cannot write");
+	}
+
+	@Test
+	void springClientErrorIsNotLogged() {
+		ResponseEntity<Object> response = handler.handleExceptionInternal(new HttpMessageNotWritableException("x"),
+				null, new HttpHeaders(), HttpStatus.NOT_FOUND, null);
+
+		assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+		assertThat(logAppender.list).isEmpty();
 	}
 
 	@Test

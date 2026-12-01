@@ -77,6 +77,9 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 	@Override
 	protected ResponseEntity<Object> handleExceptionInternal(Exception ex, Object body, HttpHeaders headers,
 			HttpStatusCode statusCode, WebRequest request) {
+		if (statusCode.is5xxServerError()) {
+			log.error("Server error status={} traceId={}", statusCode.value(), MDC.get(TraceConstant.MDC_KEY), ex);
+		}
 		HttpStatus status = HttpStatus.resolve(statusCode.value());
 		String code = statusCode.value() == HttpStatus.BAD_REQUEST.value() ? VALIDATION_ERROR
 				: status != null ? status.name() : "ERROR";
