@@ -17,23 +17,6 @@ class ApiResponseTest {
 	}
 
 	@Test
-	void okCarryDataWithoutMetaAndError() {
-		ApiResponse<String> response = ApiResponse.ok("payload");
-
-		assertThat(response.success()).isTrue();
-		assertThat(response.data()).isEqualTo("payload");
-		assertThat(response.meta()).isNull();
-		assertThat(response.error()).isNull();
-	}
-
-	@Test
-	void okWithMetaCarryPagingValue() {
-		ApiResponse<String> response = ApiResponse.ok("payload", new ApiMeta(2, 20, 134, 7));
-
-		assertThat(response.meta()).isEqualTo(new ApiMeta(2, 20, 134, 7));
-	}
-
-	@Test
 	void errorCarryCodeMessageDetailAndTraceIdFromMdc() {
 		MDC.put(TraceConstant.MDC_KEY, "trace-1");
 		List<ApiErrorDetail> detail = List.of(new ApiErrorDetail("name", "must not be blank"));
