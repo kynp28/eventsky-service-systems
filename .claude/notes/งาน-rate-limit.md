@@ -23,7 +23,9 @@ Branch: `feature/REQ-4-rate-limit` (แตกจาก develop 99cb2c6) | สถ
 ## ตาราง commit
 | commit | ข้อความ |
 |---|---|
-| (ยังไม่มี) | ผู้ใช้ commit เอง |
+| f6ba854 | Implement rate limiting functionality with RateLimitFilter, RateLimiter, and associated classes (ผู้ใช้ commit) |
+
+หมายเหตุ: แอปเริ่มได้บนเครื่องผู้ใช้ (ผู้ใช้แจ้ง 12-02 หลังแก้ Docker ที่หลุด network ดู `งาน-run-local.md`) แปลว่าการเพิ่ม filter สองตัวใน SecurityConfig ไม่ทำให้แอปเริ่มไม่ได้ ยังไม่เห็นผลเทสต์ 27 เคสและผลยิง curl ของ 429
 
 ## ค้าง/ความเสี่ยง
 | ข้อ | รายละเอียด | ผู้ทำ |
