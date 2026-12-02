@@ -24,6 +24,8 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 
 import java.util.List;
 
+import static com.eventsky.app.common.constants.ErrorCodeConstant.VALIDATION_ERROR;
+
 /**
  * Extends ResponseEntityExceptionHandler so Spring MVC's own exceptions (404, 405, 415, malformed JSON,
  * type mismatch) are rendered as ApiResponse instead of falling into the catch-all 500.
@@ -33,11 +35,9 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
 	private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
-	private static final String VALIDATION_ERROR = "VALIDATION_ERROR";
-
 	@ExceptionHandler(BaseException.class)
 	public ResponseEntity<ApiResponse<Void>> handleBase(BaseException ex) {
-		return ResponseEntity.status(ex.getStatus()).body(ApiResponse.error(ex.getCode(), ex.getMessage()));
+		return ResponseEntity.status(ex.getStatus()).body(ApiResponse.error(ex.getCode(), ex.getMessage(), ex.getDetail()));
 	}
 
 	@ExceptionHandler(ConstraintViolationException.class)
