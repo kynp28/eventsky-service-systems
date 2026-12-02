@@ -117,7 +117,7 @@ class OpenApiConfigTest {
 		assertThat(byName.get("size").getSchema().getMaximum()).isEqualByComparingTo("100");
 		assertThat(byName.get("size").getSchema().getDefault()).isEqualTo(20);
 		assertThat(byName.get("sort").getSchema().getType()).isEqualTo("array");
-		assertThat(byName.get("sort").getDescription()).contains("startAt, title", "Default: startAt,desc");
+		assertThat(byName.get("sort").getDescription()).contains("startAt, title", "ค่าเริ่มต้น: startAt,desc");
 		assertThat(byName.values()).allSatisfy(parameter -> assertThat(parameter.getIn()).isEqualTo("query"));
 	}
 
@@ -128,7 +128,7 @@ class OpenApiConfigTest {
 		config.sharedRequestRule().customize(operation, handler("listWithoutSort", PageQuery.class));
 
 		Parameter sort = operation.getParameters().stream().filter(parameter -> parameter.getName().equals("sort")).findFirst().orElseThrow();
-		assertThat(sort.getDescription()).contains("not supported");
+		assertThat(sort.getDescription()).contains("ไม่รองรับ");
 	}
 
 	@Test
@@ -143,7 +143,7 @@ class OpenApiConfigTest {
 		assertThat(header.getRequired()).isTrue();
 		assertThat(header.getSchema().getFormat()).isEqualTo("uuid");
 		assertThat(operation.getResponses().get("409").getDescription()).isEqualTo("own conflict");
-		assertThat(operation.getResponses().get("422").getDescription()).contains("different request body");
+		assertThat(operation.getResponses().get("422").getDescription()).contains("body ที่ต่างกัน");
 		assertThat(operation.getResponses().get("422").getContent().get("application/json").getSchema().get$ref())
 				.isEqualTo("#/components/schemas/ApiErrorResponse");
 	}

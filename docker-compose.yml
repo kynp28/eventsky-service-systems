@@ -38,6 +38,7 @@ services:
       CORS_ALLOWED_ORIGIN: ${CORS_ALLOWED_ORIGIN:-}
       WEBHOOK_SECRET: ${WEBHOOK_SECRET:-}
       WEBHOOK_ALLOWED_IP: ${WEBHOOK_ALLOWED_IP:-}
+      VERIFY_EMAIL_URL: ${VERIFY_EMAIL_URL:-http://localhost:3000/verify-email?token=}
     depends_on:
       postgres:
         condition: service_healthy

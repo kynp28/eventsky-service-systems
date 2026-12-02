@@ -12,6 +12,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpHeaders;
 import org.springframework.security.config.Customizer;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -32,6 +33,7 @@ import java.util.List;
  */
 @Configuration
 @EnableConfigurationProperties({RateLimitProperty.class, CorsProperty.class, WebhookProperty.class})
+@EnableMethodSecurity
 public class SecurityConfig {
 
 	private static final long CORS_MAX_AGE_SECOND = 3600;

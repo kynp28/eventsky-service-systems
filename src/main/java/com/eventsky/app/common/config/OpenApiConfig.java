@@ -39,16 +39,16 @@ public class OpenApiConfig {
 	static final String ERROR_SCHEMA = "ApiErrorResponse";
 
 	private static final List<Map.Entry<String, String>> ERROR_STATUS = List.of(
-			Map.entry("400", "Validation failed or malformed request"),
-			Map.entry("401", "Authentication required"),
-			Map.entry("403", "Access denied"),
-			Map.entry("404", "Resource not found"),
-			Map.entry("429", "Too many requests, retry after the seconds given in the Retry-After header"),
-			Map.entry("500", "Internal server error"));
+			Map.entry("400", "ข้อมูลที่ส่งมาไม่ถูกต้องหรืออ่านไม่ได้ (VALIDATION_ERROR)"),
+			Map.entry("401", "ยังไม่ได้ล็อกอินหรือ token ไม่ถูกต้อง (UNAUTHORIZED)"),
+			Map.entry("403", "ไม่มีสิทธิ์ใช้งาน (FORBIDDEN)"),
+			Map.entry("404", "ไม่พบข้อมูล (NOT_FOUND)"),
+			Map.entry("429", "เรียกถี่เกินกำหนด ให้รอตามจำนวนวินาทีใน header Retry-After (RATE_LIMITED)"),
+			Map.entry("500", "ข้อผิดพลาดของระบบ (INTERNAL_ERROR)"));
 
 	private static final List<Map.Entry<String, String>> IDEMPOTENT_ERROR_STATUS = List.of(
-			Map.entry("409", "A request with this Idempotency-Key is still being processed"),
-			Map.entry("422", "This Idempotency-Key was already used with a different request body"));
+			Map.entry("409", "คำขอที่ใช้ Idempotency-Key นี้ยังทำงานอยู่ (IDEMPOTENCY_KEY_IN_PROGRESS)"),
+			Map.entry("422", "Idempotency-Key นี้เคยใช้กับ body ที่ต่างกัน (IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_BODY)"));
 
 	private static final List<String> PAGE_PARAMETER = List.of("page", "size", "sort");
 
@@ -65,7 +65,7 @@ public class OpenApiConfig {
 				.info(new Info()
 						.title("Eventsky Service Core API")
 						.version("v1")
-						.description("Event Management System REST API"))
+						.description("REST API ของระบบจัดการงานอีเวนต์ (Event Management System)"))
 				.components(component)
 				.addSecurityItem(new SecurityRequirement().addList(BEARER_SCHEME));
 	}
@@ -118,25 +118,25 @@ public class OpenApiConfig {
 		sizeSchema.setDefault(PageQuery.DEFAULT_SIZE);
 		sizeSchema.setMinimum(BigDecimal.ONE);
 		sizeSchema.setMaximum(BigDecimal.valueOf(PageQuery.MAX_SIZE));
-		operation.addParametersItem(new QueryParameter().name("page").description("Page number, starting at 1").schema(pageSchema));
-		operation.addParametersItem(new QueryParameter().name("size").description("Page size, 1 to " + PageQuery.MAX_SIZE).schema(sizeSchema));
+		operation.addParametersItem(new QueryParameter().name("page").description("หน้าที่ต้องการ เริ่มที่ 1").schema(pageSchema));
+		operation.addParametersItem(new QueryParameter().name("size").description("จำนวนรายการต่อหน้า 1 ถึง " + PageQuery.MAX_SIZE).schema(sizeSchema));
 		operation.addParametersItem(new QueryParameter().name("sort").description(sortDescription(rule)).schema(new ArraySchema().items(new StringSchema())));
 	}
 
 	private static String sortDescription(PageParam rule) {
 		if (rule == null || rule.sortable().length == 0) {
-			return "Sorting is not supported by this endpoint";
+			return "endpoint นี้ไม่รองรับการเรียงลำดับ";
 		}
-		String description = "field or field,asc or field,desc, repeat the parameter to sort by several fields. Sortable: "
+		String description = "รูปแบบ field หรือ field,asc หรือ field,desc ส่ง sort ซ้ำได้เพื่อเรียงหลาย field ฟิลด์ที่เรียงได้: "
 				+ String.join(", ", rule.sortable());
-		return rule.defaultSort().isBlank() ? description : description + ". Default: " + rule.defaultSort();
+		return rule.defaultSort().isBlank() ? description : description + ". ค่าเริ่มต้น: " + rule.defaultSort();
 	}
 
 	private static void documentIdempotencyKey(Operation operation) {
 		operation.addParametersItem(new HeaderParameter()
 				.name(IdempotencyConstant.HEADER)
 				.required(true)
-				.description("A new UUID for each action. Sending the same key and body again returns the first response for 24 hours")
+				.description("UUID ใหม่ทุกครั้งที่ทำรายการ ส่ง key และ body เดิมซ้ำภายใน 24 ชั่วโมงจะได้ผลลัพธ์ครั้งแรกกลับมา")
 				.schema(new StringSchema().format("uuid")));
 		if (operation.getResponses() == null) {
 			operation.setResponses(new ApiResponses());
@@ -154,7 +154,7 @@ public class OpenApiConfig {
 	private static Schema<?> errorSchema() {
 		return new ObjectSchema()
 				.addProperty("success", new BooleanSchema().example(false))
-				.addProperty("message", new StringSchema().example("Authentication required"))
-				.addProperty("code", new StringSchema().example("UNAUTHORIZED"));
+				.addProperty("message", new StringSchema().description("ข้อความอธิบายข้อผิดพลาด").example("Authentication required"))
+				.addProperty("code", new StringSchema().description("รหัสข้อผิดพลาดให้หน้าเว็บแยกกรณี").example("UNAUTHORIZED"));
 	}
 }

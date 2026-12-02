@@ -56,6 +56,7 @@ merge เข้า `develop` ผ่าน Pull Request เท่านั้น 
 ## 5. Swagger UI
 
 ทุก endpoint ต้องอ่านเข้าใจได้จากหน้า Swagger โดยไม่ต้องเปิดโค้ด
+- เขียนคำอธิบายทุกอย่างใน Swagger (`summary`, `description`, `@Schema(description)`, `@ApiResponse`) เป็นภาษาไทย ส่วนชื่อ field, `code` ของ error และ `example` คงเป็นอังกฤษ
 - Controller: `@Tag(name = "...")`
 - แต่ละ method: `@Operation(summary = "...")`, `@ApiResponse` ของ status ที่เป็นไปได้
 - `@Parameter(description = "...")` ให้ query/path param ที่ไม่สื่อความหมายในตัวเอง
