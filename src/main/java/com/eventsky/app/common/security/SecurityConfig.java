@@ -1,5 +1,7 @@
 package com.eventsky.app.common.security;
 
+import com.eventsky.app.common.constants.IdempotencyConstant;
+import com.eventsky.app.common.constants.TraceConstant;
 import com.eventsky.app.common.idempotency.IdempotencyFilter;
 import com.eventsky.app.common.ratelimit.RateLimitFilter;
 import com.eventsky.app.common.ratelimit.RateLimitProperty;
@@ -8,23 +10,31 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpHeaders;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.security.web.authentication.AnonymousAuthenticationFilter;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import org.springframework.web.servlet.HandlerExceptionResolver;
+
+import java.util.List;
 
 /**
  * Baseline security. JWT filter and RBAC are added when the auth module is implemented.
  */
 @Configuration
-@EnableConfigurationProperties(RateLimitProperty.class)
+@EnableConfigurationProperties({RateLimitProperty.class, CorsProperty.class, WebhookProperty.class})
 public class SecurityConfig {
+
+	private static final long CORS_MAX_AGE_SECOND = 3600;
 
 	/**
 	 * The rate limit filter sits right after the anonymous filter: by then the logged-in user is known (a JWT filter added
@@ -33,11 +43,13 @@ public class SecurityConfig {
 	 */
 	@Bean
 	SecurityFilterChain filterChain(HttpSecurity http, RateLimiter rateLimiter, RateLimitProperty rateLimitProperty,
-			@Qualifier("handlerExceptionResolver") HandlerExceptionResolver exceptionResolver) throws Exception {
+			@Qualifier("handlerExceptionResolver") HandlerExceptionResolver exceptionResolver,
+			ApiAuthenticationEntryPoint authenticationEntryPoint, ApiAccessDeniedHandler accessDeniedHandler) throws Exception {
 		http
 				.csrf(AbstractHttpConfigurer::disable)
 				.cors(Customizer.withDefaults())
 				.sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+				.exceptionHandling(e -> e.authenticationEntryPoint(authenticationEntryPoint).accessDeniedHandler(accessDeniedHandler))
 				.addFilterAfter(new RateLimitFilter(rateLimiter, rateLimitProperty, exceptionResolver), AnonymousAuthenticationFilter.class)
 				.addFilterAfter(new IdempotencyFilter(), AuthorizationFilter.class)
 				.authorizeHttpRequests(a -> a
@@ -47,8 +59,29 @@ public class SecurityConfig {
 		return http.build();
 	}
 
+	/**
+	 * The API authenticates with a bearer token, not a cookie, so credentials are not allowed and only the listed origins may call it.
+	 */
+	@Bean
+	CorsConfigurationSource corsConfigurationSource(CorsProperty corsProperty) {
+		CorsConfiguration configuration = new CorsConfiguration();
+		configuration.setAllowedOrigins(corsProperty.allowedOrigin());
+		configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
+		configuration.setAllowedHeaders(List.of(HttpHeaders.AUTHORIZATION, HttpHeaders.CONTENT_TYPE, IdempotencyConstant.HEADER, TraceConstant.HEADER));
+		configuration.setExposedHeaders(List.of(TraceConstant.HEADER, RateLimitFilter.LIMIT_HEADER, RateLimitFilter.REMAINING_HEADER,
+				HttpHeaders.RETRY_AFTER, IdempotencyConstant.REPLAY_HEADER));
+		configuration.setAllowCredentials(false);
+		configuration.setMaxAge(CORS_MAX_AGE_SECOND);
+		UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+		source.registerCorsConfiguration("/api/**", configuration);
+		return source;
+	}
+
+	/**
+	 * Stored hashes carry an id prefix such as {bcrypt}, so the algorithm can move to argon2 later without invalidating existing passwords.
+	 */
 	@Bean
 	PasswordEncoder passwordEncoder() {
-		return new BCryptPasswordEncoder();
+		return PasswordEncoderFactories.createDelegatingPasswordEncoder();
 	}
 }
