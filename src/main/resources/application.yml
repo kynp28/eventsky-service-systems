@@ -54,3 +54,6 @@ eventsky:
   webhook:
     secret: ${WEBHOOK_SECRET:}
     allowed-ip: ${WEBHOOK_ALLOWED_IP:}
+  auth:
+    verification-url: ${VERIFY_EMAIL_URL:http://localhost:3000/verify-email?token=}
+    verification-ttl: 24h
