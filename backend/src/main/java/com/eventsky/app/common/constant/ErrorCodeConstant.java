@@ -8,6 +8,11 @@ public final class ErrorCodeConstant {
 	public static final String RATE_LIMITED = "RATE_LIMITED";
 	public static final String EMAIL_ALREADY_EXISTS = "EMAIL_ALREADY_EXISTS";
 	public static final String TOKEN_INVALID_OR_EXPIRED = "TOKEN_INVALID_OR_EXPIRED";
+	public static final String INVALID_CREDENTIALS = "INVALID_CREDENTIALS";
+	public static final String EMAIL_NOT_VERIFIED = "EMAIL_NOT_VERIFIED";
+	public static final String ACCOUNT_LOCKED = "ACCOUNT_LOCKED";
+	public static final String ACCOUNT_SUSPENDED = "ACCOUNT_SUSPENDED";
+	public static final String REFRESH_TOKEN_REUSED = "REFRESH_TOKEN_REUSED";
 
 	private ErrorCodeConstant() {
 	}

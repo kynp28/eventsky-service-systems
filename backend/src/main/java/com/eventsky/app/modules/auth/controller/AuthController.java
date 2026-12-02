@@ -20,7 +20,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-@Tag(name = "Auth", description = "สมัครสมาชิกและยืนยันอีเมล (ทุก endpoint เป็นสาธารณะ)")
+@Tag(name = "Auth", description = "สมัครสมาชิก ยืนยันอีเมล และเข้า/ออกจากระบบ (register, verify-email, resend-verification, login, refresh เป็นสาธารณะ ส่วน logout ต้องล็อกอิน)")
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/v1/auth")

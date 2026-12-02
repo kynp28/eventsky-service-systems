@@ -20,6 +20,7 @@ import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -69,6 +70,15 @@ public class User {
 	@Column(name = "pdpa_consented_at")
 	private Instant pdpaConsentedAt;
 
+	@Column(name = "failed_login_count", nullable = false)
+	private short failedLoginCount;
+
+	@Column(name = "locked_until")
+	private Instant lockedUntil;
+
+	@Column(name = "last_login_at")
+	private Instant lastLoginAt;
+
 	@CreatedDate
 	@Column(name = "created_at", nullable = false, updatable = false)
 	private Instant createdAt;
@@ -94,5 +104,24 @@ public class User {
 	public void verifyEmail(Instant verifiedAt) {
 		this.status = UserStatus.ACTIVE;
 		this.emailVerifiedAt = verifiedAt;
+	}
+
+	public boolean isLocked(Instant now) {
+		return lockedUntil != null && lockedUntil.isAfter(now);
+	}
+
+	/** Counts a wrong password; the maxFailure-th one in a row locks the account and starts the count again. */
+	public void recordFailedLogin(Instant now, int maxFailure, Duration lockDuration) {
+		failedLoginCount++;
+		if (failedLoginCount >= maxFailure) {
+			lockedUntil = now.plus(lockDuration);
+			failedLoginCount = 0;
+		}
+	}
+
+	public void recordSuccessfulLogin(Instant now) {
+		failedLoginCount = 0;
+		lockedUntil = null;
+		lastLoginAt = now;
 	}
 }

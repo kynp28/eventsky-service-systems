@@ -1,6 +1,7 @@
 package com.eventsky.app.db;
 
 import com.eventsky.app.modules.auth.entity.AuthToken;
+import com.eventsky.app.modules.auth.entity.RefreshToken;
 import com.eventsky.app.modules.user.entity.User;
 import org.hibernate.boot.MetadataSources;
 import org.hibernate.boot.registry.StandardServiceRegistry;
@@ -27,7 +28,7 @@ class EntityDdlTest {
 				.applySetting("hibernate.boot.allow_jdbc_metadata_access", "false")
 				.build()) {
 			MetadataImplementor metadata = (MetadataImplementor) new MetadataSources(registry).addAnnotatedClass(User.class)
-					.addAnnotatedClass(AuthToken.class).buildMetadata();
+					.addAnnotatedClass(AuthToken.class).addAnnotatedClass(RefreshToken.class).buildMetadata();
 			Map<String, String> type = new LinkedHashMap<>();
 			for (Column column : metadata.getEntityBinding(entity.getName()).getTable().getColumns()) {
 				type.put(column.getName(), column.getSqlType(metadata));
@@ -43,6 +44,7 @@ class EntityDdlTest {
 		assertThat(type).containsEntry("email", "citext");
 		assertThat(type).containsEntry("status", "user_status");
 		assertThat(type).containsEntry("system_role", "system_role");
+		assertThat(type).containsEntry("failed_login_count", "smallint");
 	}
 
 	@Test
@@ -50,5 +52,13 @@ class EntityDdlTest {
 		Map<String, String> type = columnType(AuthToken.class);
 
 		assertThat(type).containsEntry("type", "auth_token_type");
+	}
+
+	@Test
+	void expectTheSameColumnTypesForRefreshTokensAsTheMigration() {
+		Map<String, String> type = columnType(RefreshToken.class);
+
+		assertThat(type).containsEntry("id", "uuid").containsEntry("user_id", "uuid").containsEntry("family_id", "uuid");
+		assertThat(type).containsEntry("token_hash", "varchar(255)");
 	}
 }
