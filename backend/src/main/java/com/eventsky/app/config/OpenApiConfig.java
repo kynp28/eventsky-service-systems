@@ -1,6 +1,6 @@
-package com.eventsky.app.common.config;
+package com.eventsky.app.config;
 
-import com.eventsky.app.common.constants.IdempotencyConstant;
+import com.eventsky.app.common.constant.IdempotencyConstant;
 import com.eventsky.app.common.idempotency.Idempotent;
 import com.eventsky.app.common.pagination.PageParam;
 import com.eventsky.app.common.pagination.PageQuery;

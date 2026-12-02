@@ -1,4 +1,4 @@
-package com.eventsky.app.modules.user.constants;
+package com.eventsky.app.modules.user.constant;
 
 /**
  * Must match the system_role enum in the database; EnumSchemaTest fails if the two drift apart.

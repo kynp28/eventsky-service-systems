@@ -1,6 +1,6 @@
 package com.eventsky.app.modules.auth.repository;
 
-import com.eventsky.app.modules.auth.constants.AuthTokenType;
+import com.eventsky.app.modules.auth.constant.AuthTokenType;
 import com.eventsky.app.modules.auth.entity.AuthTokenEntity;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;

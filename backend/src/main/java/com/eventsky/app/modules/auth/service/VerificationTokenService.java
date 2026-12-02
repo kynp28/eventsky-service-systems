@@ -3,7 +3,7 @@ package com.eventsky.app.modules.auth.service;
 import com.eventsky.app.common.exception.BusinessException;
 import com.eventsky.app.common.security.Sha256;
 import com.eventsky.app.modules.auth.config.AuthProperty;
-import com.eventsky.app.modules.auth.constants.AuthTokenType;
+import com.eventsky.app.modules.auth.constant.AuthTokenType;
 import com.eventsky.app.modules.auth.entity.AuthTokenEntity;
 import com.eventsky.app.modules.auth.repository.AuthTokenRepository;
 import org.springframework.http.HttpStatus;
@@ -17,7 +17,7 @@ import java.util.Base64;
 import java.util.List;
 import java.util.UUID;
 
-import static com.eventsky.app.common.constants.ErrorCodeConstant.TOKEN_INVALID_OR_EXPIRED;
+import static com.eventsky.app.common.constant.ErrorCodeConstant.TOKEN_INVALID_OR_EXPIRED;
 
 /**
  * Email verification tokens: issue one, spend one, and count how many were sent in the last hour. Only the SHA-256 of a token is stored.

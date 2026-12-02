@@ -1,4 +1,4 @@
-package com.eventsky.app.modules.auth.constants;
+package com.eventsky.app.modules.auth.constant;
 
 /**
  * Must match the auth_token_type enum in the database; EnumSchemaTest fails if the two drift apart.

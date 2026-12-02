@@ -1,4 +1,4 @@
-package com.eventsky.app.common.config;
+package com.eventsky.app.config;
 
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;

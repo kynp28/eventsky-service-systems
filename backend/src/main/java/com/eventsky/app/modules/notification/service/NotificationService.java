@@ -1,6 +1,6 @@
 package com.eventsky.app.modules.notification.service;
 
-import com.eventsky.app.modules.notification.constants.NotificationType;
+import com.eventsky.app.modules.notification.constant.NotificationType;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;

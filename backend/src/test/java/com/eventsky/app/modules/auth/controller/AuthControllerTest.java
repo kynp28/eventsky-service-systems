@@ -8,7 +8,7 @@ import com.eventsky.app.modules.auth.dto.ResendVerificationRequest;
 import com.eventsky.app.modules.auth.dto.VerifyEmailRequest;
 import com.eventsky.app.modules.auth.dto.VerifyEmailResponse;
 import com.eventsky.app.modules.auth.service.AuthService;
-import com.eventsky.app.modules.user.constants.UserStatus;
+import com.eventsky.app.modules.user.constant.UserStatus;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;

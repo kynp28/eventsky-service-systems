@@ -7,7 +7,7 @@ import com.eventsky.app.modules.auth.dto.RegisterResponse;
 import com.eventsky.app.modules.auth.dto.ResendVerificationRequest;
 import com.eventsky.app.modules.auth.dto.VerifyEmailRequest;
 import com.eventsky.app.modules.auth.dto.VerifyEmailResponse;
-import com.eventsky.app.modules.notification.constants.NotificationType;
+import com.eventsky.app.modules.notification.constant.NotificationType;
 import com.eventsky.app.modules.notification.service.NotificationService;
 import com.eventsky.app.modules.user.entity.UserEntity;
 import com.eventsky.app.modules.user.service.UserService;
@@ -22,7 +22,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.Optional;
 
-import static com.eventsky.app.common.constants.ErrorCodeConstant.VALIDATION_ERROR;
+import static com.eventsky.app.common.constant.ErrorCodeConstant.VALIDATION_ERROR;
 
 /**
  * Sign-up and email verification. It only puts the pieces in order: UserService owns users, VerificationTokenService owns tokens,

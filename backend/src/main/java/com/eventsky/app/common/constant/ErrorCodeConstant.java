@@ -1,4 +1,4 @@
-package com.eventsky.app.common.constants;
+package com.eventsky.app.common.constant;
 
 public final class ErrorCodeConstant {
 

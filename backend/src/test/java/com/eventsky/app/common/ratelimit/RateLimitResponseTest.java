@@ -1,6 +1,6 @@
 package com.eventsky.app.common.ratelimit;
 
-import com.eventsky.app.common.constants.TraceConstant;
+import com.eventsky.app.common.constant.TraceConstant;
 import com.eventsky.app.common.exception.GlobalExceptionHandler;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;

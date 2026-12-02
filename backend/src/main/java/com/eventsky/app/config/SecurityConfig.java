@@ -1,11 +1,13 @@
-package com.eventsky.app.common.security;
+package com.eventsky.app.config;
 
-import com.eventsky.app.common.constants.IdempotencyConstant;
-import com.eventsky.app.common.constants.TraceConstant;
+import com.eventsky.app.common.constant.IdempotencyConstant;
+import com.eventsky.app.common.constant.TraceConstant;
 import com.eventsky.app.common.idempotency.IdempotencyFilter;
 import com.eventsky.app.common.ratelimit.RateLimitFilter;
 import com.eventsky.app.common.ratelimit.RateLimitProperty;
 import com.eventsky.app.common.ratelimit.RateLimiter;
+import com.eventsky.app.common.security.CorsProperty;
+import com.eventsky.app.common.security.WebhookProperty;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;

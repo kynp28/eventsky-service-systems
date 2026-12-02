@@ -1,7 +1,7 @@
 package com.eventsky.app.modules.user.service;
 
 import com.eventsky.app.common.exception.BusinessException;
-import com.eventsky.app.modules.user.constants.UserStatus;
+import com.eventsky.app.modules.user.constant.UserStatus;
 import com.eventsky.app.modules.user.entity.UserEntity;
 import com.eventsky.app.modules.user.repository.UserRepository;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -14,7 +14,7 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 
-import static com.eventsky.app.common.constants.ErrorCodeConstant.EMAIL_ALREADY_EXISTS;
+import static com.eventsky.app.common.constant.ErrorCodeConstant.EMAIL_ALREADY_EXISTS;
 
 /**
  * Finds and creates users. Emails are stored in lower case, so every lookup goes through the same normalization.

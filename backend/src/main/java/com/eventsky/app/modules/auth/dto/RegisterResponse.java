@@ -1,6 +1,6 @@
 package com.eventsky.app.modules.auth.dto;
 
-import com.eventsky.app.modules.user.constants.UserStatus;
+import com.eventsky.app.modules.user.constant.UserStatus;
 import com.eventsky.app.modules.user.entity.UserEntity;
 import io.swagger.v3.oas.annotations.media.Schema;
 

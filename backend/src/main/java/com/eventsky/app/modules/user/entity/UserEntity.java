@@ -1,7 +1,7 @@
 package com.eventsky.app.modules.user.entity;
 
-import com.eventsky.app.modules.user.constants.SystemRole;
-import com.eventsky.app.modules.user.constants.UserStatus;
+import com.eventsky.app.modules.user.constant.SystemRole;
+import com.eventsky.app.modules.user.constant.UserStatus;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EntityListeners;

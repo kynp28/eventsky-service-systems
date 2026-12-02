@@ -1,4 +1,4 @@
-package com.eventsky.app.common.config;
+package com.eventsky.app.config;
 
 import com.eventsky.app.common.idempotency.IdempotencyInterceptor;
 import com.eventsky.app.common.pagination.PageQueryArgumentResolver;

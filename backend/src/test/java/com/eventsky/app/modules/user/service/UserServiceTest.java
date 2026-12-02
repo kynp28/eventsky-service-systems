@@ -1,7 +1,7 @@
 package com.eventsky.app.modules.user.service;
 
 import com.eventsky.app.common.exception.BusinessException;
-import com.eventsky.app.modules.user.constants.UserStatus;
+import com.eventsky.app.modules.user.constant.UserStatus;
 import com.eventsky.app.modules.user.entity.UserEntity;
 import com.eventsky.app.modules.user.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;

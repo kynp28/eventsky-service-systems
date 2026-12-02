@@ -1,5 +1,6 @@
-package com.eventsky.app.common.security;
+package com.eventsky.app.config;
 
+import com.eventsky.app.common.security.CorsProperty;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;

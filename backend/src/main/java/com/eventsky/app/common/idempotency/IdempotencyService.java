@@ -11,10 +11,10 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.Optional;
 
-import static com.eventsky.app.common.constants.ErrorCodeConstant.IDEMPOTENCY_KEY_IN_PROGRESS;
-import static com.eventsky.app.common.constants.ErrorCodeConstant.IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_BODY;
-import static com.eventsky.app.common.constants.IdempotencyConstant.IN_PROGRESS_TTL;
-import static com.eventsky.app.common.constants.IdempotencyConstant.RECORD_TTL;
+import static com.eventsky.app.common.constant.ErrorCodeConstant.IDEMPOTENCY_KEY_IN_PROGRESS;
+import static com.eventsky.app.common.constant.ErrorCodeConstant.IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_BODY;
+import static com.eventsky.app.common.constant.IdempotencyConstant.IN_PROGRESS_TTL;
+import static com.eventsky.app.common.constant.IdempotencyConstant.RECORD_TTL;
 
 @Service
 public class IdempotencyService {

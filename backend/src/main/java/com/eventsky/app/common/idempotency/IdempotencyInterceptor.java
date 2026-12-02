@@ -1,6 +1,6 @@
 package com.eventsky.app.common.idempotency;
 
-import com.eventsky.app.common.constants.IdempotencyConstant;
+import com.eventsky.app.common.constant.IdempotencyConstant;
 import com.eventsky.app.common.exception.BusinessException;
 import com.eventsky.app.common.security.Sha256;
 import jakarta.servlet.http.HttpServletRequest;
@@ -21,7 +21,7 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.regex.Pattern;
 
-import static com.eventsky.app.common.constants.ErrorCodeConstant.VALIDATION_ERROR;
+import static com.eventsky.app.common.constant.ErrorCodeConstant.VALIDATION_ERROR;
 
 @Component
 public class IdempotencyInterceptor implements HandlerInterceptor {

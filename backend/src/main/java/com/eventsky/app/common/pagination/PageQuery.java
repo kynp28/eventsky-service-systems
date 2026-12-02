@@ -10,7 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
-import static com.eventsky.app.common.constants.ErrorCodeConstant.VALIDATION_ERROR;
+import static com.eventsky.app.common.constant.ErrorCodeConstant.VALIDATION_ERROR;
 
 /**
  * page is 1-based on the API and converted to Spring Data's 0-based index only in {@link #toPageable()}.

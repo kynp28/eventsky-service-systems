@@ -1,6 +1,6 @@
 package com.eventsky.app.modules.auth.entity;
 
-import com.eventsky.app.modules.auth.constants.AuthTokenType;
+import com.eventsky.app.modules.auth.constant.AuthTokenType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EntityListeners;

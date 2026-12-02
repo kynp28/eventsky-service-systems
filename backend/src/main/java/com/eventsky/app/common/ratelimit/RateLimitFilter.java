@@ -19,7 +19,7 @@ import org.springframework.web.servlet.ModelAndView;
 
 import java.io.IOException;
 
-import static com.eventsky.app.common.constants.ErrorCodeConstant.RATE_LIMITED;
+import static com.eventsky.app.common.constant.ErrorCodeConstant.RATE_LIMITED;
 
 /**
  * Not a Spring bean on purpose: a filter bean is also registered in the servlet container, where it would run before

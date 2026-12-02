@@ -1,6 +1,6 @@
 package com.eventsky.app.common.exception;
 
-import com.eventsky.app.common.constants.TraceConstant;
+import com.eventsky.app.common.constant.TraceConstant;
 import com.eventsky.app.common.response.ApiResponse;
 import jakarta.validation.ConstraintViolationException;
 import org.slf4j.Logger;
@@ -24,7 +24,7 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 import java.util.ArrayList;
 import java.util.List;
 
-import static com.eventsky.app.common.constants.ErrorCodeConstant.VALIDATION_ERROR;
+import static com.eventsky.app.common.constant.ErrorCodeConstant.VALIDATION_ERROR;
 
 /**
  * Extends ResponseEntityExceptionHandler so Spring MVC's own exceptions (404, 405, 415, malformed JSON,

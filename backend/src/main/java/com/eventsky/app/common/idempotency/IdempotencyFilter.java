@@ -1,6 +1,6 @@
 package com.eventsky.app.common.idempotency;
 
-import com.eventsky.app.common.constants.IdempotencyConstant;
+import com.eventsky.app.common.constant.IdempotencyConstant;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;

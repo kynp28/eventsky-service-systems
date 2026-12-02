@@ -2,7 +2,7 @@ package com.eventsky.app.common.exception;
 
 import org.springframework.http.HttpStatus;
 
-import static com.eventsky.app.common.constants.ErrorCodeConstant.RATE_LIMITED;
+import static com.eventsky.app.common.constant.ErrorCodeConstant.RATE_LIMITED;
 
 /** A rule or input problem that the caller can fix, carried to the client with its HTTP status and error code. */
 public class BusinessException extends RuntimeException {

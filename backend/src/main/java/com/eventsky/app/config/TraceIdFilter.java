@@ -1,6 +1,6 @@
-package com.eventsky.app.common.config;
+package com.eventsky.app.config;
 
-import com.eventsky.app.common.constants.TraceConstant;
+import com.eventsky.app.common.constant.TraceConstant;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;

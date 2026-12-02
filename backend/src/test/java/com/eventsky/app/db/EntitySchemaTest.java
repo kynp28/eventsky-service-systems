@@ -1,11 +1,11 @@
 package com.eventsky.app.db;
 
-import com.eventsky.app.modules.auth.constants.AuthTokenType;
+import com.eventsky.app.modules.auth.constant.AuthTokenType;
 import com.eventsky.app.modules.auth.entity.AuthTokenEntity;
-import com.eventsky.app.modules.notification.constants.NotificationType;
+import com.eventsky.app.modules.notification.constant.NotificationType;
 import com.eventsky.app.modules.notification.service.NotificationService;
-import com.eventsky.app.modules.user.constants.SystemRole;
-import com.eventsky.app.modules.user.constants.UserStatus;
+import com.eventsky.app.modules.user.constant.SystemRole;
+import com.eventsky.app.modules.user.constant.UserStatus;
 import com.eventsky.app.modules.user.entity.UserEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Table;

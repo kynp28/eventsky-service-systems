@@ -3,7 +3,7 @@ package com.eventsky.app.modules.auth.service;
 import com.eventsky.app.common.exception.BusinessException;
 import com.eventsky.app.common.security.Sha256;
 import com.eventsky.app.modules.auth.config.AuthProperty;
-import com.eventsky.app.modules.auth.constants.AuthTokenType;
+import com.eventsky.app.modules.auth.constant.AuthTokenType;
 import com.eventsky.app.modules.auth.entity.AuthTokenEntity;
 import com.eventsky.app.modules.auth.repository.AuthTokenRepository;
 import org.junit.jupiter.api.Test;

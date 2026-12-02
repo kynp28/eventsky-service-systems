@@ -1,4 +1,4 @@
-package com.eventsky.app.common.security;
+package com.eventsky.app.config;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
