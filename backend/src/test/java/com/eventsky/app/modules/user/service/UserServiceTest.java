@@ -2,7 +2,7 @@ package com.eventsky.app.modules.user.service;
 
 import com.eventsky.app.common.exception.BusinessException;
 import com.eventsky.app.modules.user.constant.UserStatus;
-import com.eventsky.app.modules.user.entity.UserEntity;
+import com.eventsky.app.modules.user.entity.User;
 import com.eventsky.app.modules.user.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -30,8 +30,8 @@ class UserServiceTest {
 	private final UserRepository userRepository = mock(UserRepository.class);
 	private final UserService service = new UserService(userRepository);
 
-	private static UserEntity user(UserStatus status) {
-		UserEntity user = UserEntity.register("somchai@example.com", "{bcrypt}hash", "Somchai", null, false, NOW);
+	private static User user(UserStatus status) {
+		User user = User.register("somchai@example.com", "{bcrypt}hash", "Somchai", null, false, NOW);
 		ReflectionTestUtils.setField(user, "id", UUID.randomUUID());
 		ReflectionTestUtils.setField(user, "status", status);
 		return user;
@@ -39,11 +39,11 @@ class UserServiceTest {
 
 	@Test
 	void createStoresAPendingUserWithALowerCaseEmail() {
-		when(userRepository.saveAndFlush(any(UserEntity.class))).thenAnswer(call -> call.getArgument(0));
+		when(userRepository.saveAndFlush(any(User.class))).thenAnswer(call -> call.getArgument(0));
 
-		UserEntity created = service.createPendingUser("  Somchai@Example.COM ", "{bcrypt}hash", "Somchai Jaidee", "0812345678", true, NOW);
+		User created = service.createPendingUser("  Somchai@Example.COM ", "{bcrypt}hash", "Somchai Jaidee", "0812345678", true, NOW);
 
-		ArgumentCaptor<UserEntity> saved = ArgumentCaptor.forClass(UserEntity.class);
+		ArgumentCaptor<User> saved = ArgumentCaptor.forClass(User.class);
 		verify(userRepository).existsByEmail("somchai@example.com");
 		verify(userRepository).saveAndFlush(saved.capture());
 		assertThat(created).isSameAs(saved.getValue());
@@ -70,7 +70,7 @@ class UserServiceTest {
 
 	@Test
 	void createReportsTheSameConflictWhenTwoSignUpsRaceOnTheUniqueIndex() {
-		when(userRepository.saveAndFlush(any(UserEntity.class))).thenThrow(new DataIntegrityViolationException("duplicate key"));
+		when(userRepository.saveAndFlush(any(User.class))).thenThrow(new DataIntegrityViolationException("duplicate key"));
 
 		assertThatThrownBy(() -> service.createPendingUser("somchai@example.com", "hash", "Somchai", null, false, NOW))
 				.isInstanceOfSatisfying(BusinessException.class, ex -> assertThat(ex.getCode()).isEqualTo("EMAIL_ALREADY_EXISTS"));
@@ -78,7 +78,7 @@ class UserServiceTest {
 
 	@Test
 	void findPendingByEmailLooksUpTheLowerCaseEmail() {
-		UserEntity pending = user(UserStatus.PENDING_VERIFICATION);
+		User pending = user(UserStatus.PENDING_VERIFICATION);
 		when(userRepository.findByEmail("somchai@example.com")).thenReturn(Optional.of(pending));
 
 		assertThat(service.findPendingByEmail("  Somchai@Example.com ")).containsSame(pending);
@@ -102,8 +102,8 @@ class UserServiceTest {
 
 	@Test
 	void findPendingByIdReturnsOnlyAPendingUser() {
-		UserEntity pending = user(UserStatus.PENDING_VERIFICATION);
-		UserEntity active = user(UserStatus.ACTIVE);
+		User pending = user(UserStatus.PENDING_VERIFICATION);
+		User active = user(UserStatus.ACTIVE);
 		when(userRepository.findById(pending.getId())).thenReturn(Optional.of(pending));
 		when(userRepository.findById(active.getId())).thenReturn(Optional.of(active));
 		UUID unknown = UUID.randomUUID();

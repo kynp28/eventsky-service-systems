@@ -10,6 +10,9 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 import org.springframework.data.annotation.CreatedDate;
@@ -24,7 +27,9 @@ import java.util.UUID;
 @Entity
 @Table(name = "auth_tokens")
 @EntityListeners(AuditingEntityListener.class)
-public class AuthTokenEntity {
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+public class AuthToken {
 
 	@Id
 	@GeneratedValue(strategy = GenerationType.UUID)
@@ -51,11 +56,8 @@ public class AuthTokenEntity {
 	@Column(name = "created_at", nullable = false, updatable = false)
 	private Instant createdAt;
 
-	protected AuthTokenEntity() {
-	}
-
-	public static AuthTokenEntity issue(UUID userId, AuthTokenType type, String tokenHash, Instant expiresAt) {
-		AuthTokenEntity token = new AuthTokenEntity();
+	public static AuthToken issue(UUID userId, AuthTokenType type, String tokenHash, Instant expiresAt) {
+		AuthToken token = new AuthToken();
 		token.userId = userId;
 		token.type = type;
 		token.tokenHash = tokenHash;
@@ -65,33 +67,5 @@ public class AuthTokenEntity {
 
 	public boolean isUsable(Instant now) {
 		return usedAt == null && expiresAt.isAfter(now);
-	}
-
-	public UUID getId() {
-		return id;
-	}
-
-	public UUID getUserId() {
-		return userId;
-	}
-
-	public AuthTokenType getType() {
-		return type;
-	}
-
-	public String getTokenHash() {
-		return tokenHash;
-	}
-
-	public Instant getExpiresAt() {
-		return expiresAt;
-	}
-
-	public Instant getUsedAt() {
-		return usedAt;
-	}
-
-	public Instant getCreatedAt() {
-		return createdAt;
 	}
 }

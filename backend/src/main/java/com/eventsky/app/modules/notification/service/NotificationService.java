@@ -1,6 +1,7 @@
 package com.eventsky.app.modules.notification.service;
 
 import com.eventsky.app.modules.notification.constant.NotificationType;
+import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -15,6 +16,7 @@ import java.util.UUID;
  * email is queued only if the business change commits.
  */
 @Service
+@RequiredArgsConstructor
 public class NotificationService {
 
 	public static final String INSERT_SQL = """
@@ -24,10 +26,6 @@ public class NotificationService {
 	private static final String EMAIL_CHANNEL = "EMAIL";
 
 	private final NamedParameterJdbcTemplate jdbcTemplate;
-
-	public NotificationService(NamedParameterJdbcTemplate jdbcTemplate) {
-		this.jdbcTemplate = jdbcTemplate;
-	}
 
 	@Transactional(propagation = Propagation.MANDATORY)
 	public void queueEmail(UUID userId, NotificationType type, String toAddress, String subject, String body) {

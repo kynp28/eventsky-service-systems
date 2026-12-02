@@ -1,7 +1,7 @@
 package com.eventsky.app.db;
 
-import com.eventsky.app.modules.auth.entity.AuthTokenEntity;
-import com.eventsky.app.modules.user.entity.UserEntity;
+import com.eventsky.app.modules.auth.entity.AuthToken;
+import com.eventsky.app.modules.user.entity.User;
 import org.hibernate.boot.MetadataSources;
 import org.hibernate.boot.registry.StandardServiceRegistry;
 import org.hibernate.boot.registry.StandardServiceRegistryBuilder;
@@ -26,8 +26,8 @@ class EntityDdlTest {
 				.applySetting("hibernate.dialect", PostgreSQLDialect.class.getName())
 				.applySetting("hibernate.boot.allow_jdbc_metadata_access", "false")
 				.build()) {
-			MetadataImplementor metadata = (MetadataImplementor) new MetadataSources(registry).addAnnotatedClass(UserEntity.class)
-					.addAnnotatedClass(AuthTokenEntity.class).buildMetadata();
+			MetadataImplementor metadata = (MetadataImplementor) new MetadataSources(registry).addAnnotatedClass(User.class)
+					.addAnnotatedClass(AuthToken.class).buildMetadata();
 			Map<String, String> type = new LinkedHashMap<>();
 			for (Column column : metadata.getEntityBinding(entity.getName()).getTable().getColumns()) {
 				type.put(column.getName(), column.getSqlType(metadata));
@@ -38,7 +38,7 @@ class EntityDdlTest {
 
 	@Test
 	void expectTheSameColumnTypesForUsersAsTheMigration() {
-		Map<String, String> type = columnType(UserEntity.class);
+		Map<String, String> type = columnType(User.class);
 
 		assertThat(type).containsEntry("email", "citext");
 		assertThat(type).containsEntry("status", "user_status");
@@ -47,7 +47,7 @@ class EntityDdlTest {
 
 	@Test
 	void expectTheSameColumnTypesForAuthTokensAsTheMigration() {
-		Map<String, String> type = columnType(AuthTokenEntity.class);
+		Map<String, String> type = columnType(AuthToken.class);
 
 		assertThat(type).containsEntry("type", "auth_token_type");
 	}

@@ -2,8 +2,9 @@ package com.eventsky.app.modules.user.service;
 
 import com.eventsky.app.common.exception.BusinessException;
 import com.eventsky.app.modules.user.constant.UserStatus;
-import com.eventsky.app.modules.user.entity.UserEntity;
+import com.eventsky.app.modules.user.entity.User;
 import com.eventsky.app.modules.user.repository.UserRepository;
+import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -20,25 +21,22 @@ import static com.eventsky.app.common.constant.ErrorCodeConstant.EMAIL_ALREADY_E
  * Finds and creates users. Emails are stored in lower case, so every lookup goes through the same normalization.
  */
 @Service
+@RequiredArgsConstructor
 public class UserService {
 
 	private final UserRepository userRepository;
-
-	public UserService(UserRepository userRepository) {
-		this.userRepository = userRepository;
-	}
 
 	/**
 	 * @throws BusinessException 409 the email already has an account
 	 */
 	@Transactional
-	public UserEntity createPendingUser(String email, String passwordHash, String fullName, String phone, boolean marketingOptIn,
+	public User createPendingUser(String email, String passwordHash, String fullName, String phone, boolean marketingOptIn,
 			Instant pdpaConsentedAt) {
 		String normalizedEmail = normalizeEmail(email);
 		if (userRepository.existsByEmail(normalizedEmail)) {
 			throw emailAlreadyExists();
 		}
-		UserEntity user = UserEntity.register(normalizedEmail, passwordHash, fullName, phone, marketingOptIn, pdpaConsentedAt);
+		User user = User.register(normalizedEmail, passwordHash, fullName, phone, marketingOptIn, pdpaConsentedAt);
 		try {
 			return userRepository.saveAndFlush(user);
 		} catch (DataIntegrityViolationException ex) {
@@ -49,13 +47,13 @@ public class UserService {
 
 	/** The user with this email, only while the account is still waiting for email verification. */
 	@Transactional(readOnly = true)
-	public Optional<UserEntity> findPendingByEmail(String email) {
+	public Optional<User> findPendingByEmail(String email) {
 		return userRepository.findByEmail(normalizeEmail(email)).filter(user -> user.getStatus() == UserStatus.PENDING_VERIFICATION);
 	}
 
 	/** The user with this id, only while the account is still waiting for email verification. */
 	@Transactional(readOnly = true)
-	public Optional<UserEntity> findPendingById(UUID id) {
+	public Optional<User> findPendingById(UUID id) {
 		return userRepository.findById(id).filter(user -> user.getStatus() == UserStatus.PENDING_VERIFICATION);
 	}
 

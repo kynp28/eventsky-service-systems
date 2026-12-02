@@ -10,7 +10,7 @@ import com.eventsky.app.modules.auth.dto.VerifyEmailResponse;
 import com.eventsky.app.modules.notification.constant.NotificationType;
 import com.eventsky.app.modules.notification.service.NotificationService;
 import com.eventsky.app.modules.user.constant.UserStatus;
-import com.eventsky.app.modules.user.entity.UserEntity;
+import com.eventsky.app.modules.user.entity.User;
 import com.eventsky.app.modules.user.service.UserService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -60,8 +60,8 @@ class AuthServiceTest {
 				new AuthProperty(URL, Duration.ofHours(24)), Clock.fixed(NOW, ZoneOffset.UTC));
 	}
 
-	private static UserEntity user(UserStatus status) {
-		UserEntity user = UserEntity.register("somchai@example.com", "{bcrypt}hash", "Somchai", null, false, NOW);
+	private static User user(UserStatus status) {
+		User user = User.register("somchai@example.com", "{bcrypt}hash", "Somchai", null, false, NOW);
 		ReflectionTestUtils.setField(user, "id", UUID.randomUUID());
 		ReflectionTestUtils.setField(user, "status", status);
 		return user;
@@ -75,7 +75,7 @@ class AuthServiceTest {
 
 	@Test
 	void registerCreatesTheUserWithAHashedPasswordAndCleanedInput() {
-		UserEntity created = user(UserStatus.PENDING_VERIFICATION);
+		User created = user(UserStatus.PENDING_VERIFICATION);
 		when(userService.createPendingUser(anyString(), anyString(), anyString(), any(), anyBoolean(), any())).thenReturn(created);
 
 		RegisterResponse response = service.register(request("Passw0rd!", "  ", null));
@@ -98,7 +98,7 @@ class AuthServiceTest {
 
 	@Test
 	void registerQueuesTheEmailWithTheLinkAndTheRawToken() {
-		UserEntity created = user(UserStatus.PENDING_VERIFICATION);
+		User created = user(UserStatus.PENDING_VERIFICATION);
 		when(userService.createPendingUser(anyString(), anyString(), anyString(), isNull(), anyBoolean(), any())).thenReturn(created);
 
 		service.register(request("Passw0rd!", null, null));
@@ -136,7 +136,7 @@ class AuthServiceTest {
 
 	@Test
 	void verifyActivatesTheUserOfTheSpentToken() {
-		UserEntity pending = user(UserStatus.PENDING_VERIFICATION);
+		User pending = user(UserStatus.PENDING_VERIFICATION);
 		when(tokenService.consume("raw-token", NOW)).thenReturn(pending.getId());
 		when(userService.findPendingById(pending.getId())).thenReturn(Optional.of(pending));
 
@@ -180,7 +180,7 @@ class AuthServiceTest {
 
 	@Test
 	void resendChecksTheLimitThenQueuesANewEmail() {
-		UserEntity pending = user(UserStatus.PENDING_VERIFICATION);
+		User pending = user(UserStatus.PENDING_VERIFICATION);
 		when(userService.findPendingByEmail("somchai@example.com")).thenReturn(Optional.of(pending));
 
 		service.resendVerification(new ResendVerificationRequest("somchai@example.com"));
@@ -193,7 +193,7 @@ class AuthServiceTest {
 
 	@Test
 	void resendQueuesNothingWhenTheLimitIsReached() {
-		UserEntity pending = user(UserStatus.PENDING_VERIFICATION);
+		User pending = user(UserStatus.PENDING_VERIFICATION);
 		when(userService.findPendingByEmail("somchai@example.com")).thenReturn(Optional.of(pending));
 		doThrow(BusinessException.tooManyRequests("slow down", 600)).when(tokenService).ensureResendAllowed(pending.getId(), NOW);
 

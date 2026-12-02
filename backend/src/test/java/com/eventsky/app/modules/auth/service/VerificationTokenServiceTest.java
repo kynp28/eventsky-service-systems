@@ -4,7 +4,7 @@ import com.eventsky.app.common.exception.BusinessException;
 import com.eventsky.app.common.security.Sha256;
 import com.eventsky.app.modules.auth.config.AuthProperty;
 import com.eventsky.app.modules.auth.constant.AuthTokenType;
-import com.eventsky.app.modules.auth.entity.AuthTokenEntity;
+import com.eventsky.app.modules.auth.entity.AuthToken;
 import com.eventsky.app.modules.auth.repository.AuthTokenRepository;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -35,15 +35,15 @@ class VerificationTokenServiceTest {
 			new AuthProperty("https://app.example.com/verify-email?token=", Duration.ofHours(24)));
 	private final UUID userId = UUID.randomUUID();
 
-	private AuthTokenEntity token(String raw, Instant createdAt, Instant expiresAt, Instant usedAt) {
-		AuthTokenEntity token = AuthTokenEntity.issue(userId, AuthTokenType.EMAIL_VERIFICATION, Sha256.hex(raw), expiresAt);
+	private AuthToken token(String raw, Instant createdAt, Instant expiresAt, Instant usedAt) {
+		AuthToken token = AuthToken.issue(userId, AuthTokenType.EMAIL_VERIFICATION, Sha256.hex(raw), expiresAt);
 		ReflectionTestUtils.setField(token, "id", UUID.randomUUID());
 		ReflectionTestUtils.setField(token, "createdAt", createdAt);
 		ReflectionTestUtils.setField(token, "usedAt", usedAt);
 		return token;
 	}
 
-	private void givenStored(AuthTokenEntity token, String raw) {
+	private void givenStored(AuthToken token, String raw) {
 		when(repository.findByTokenHashAndType(Sha256.hex(raw), AuthTokenType.EMAIL_VERIFICATION)).thenReturn(Optional.of(token));
 	}
 
@@ -60,7 +60,7 @@ class VerificationTokenServiceTest {
 	void issueStoresOnlyTheHashAndReturnsTheRawToken() {
 		String raw = service.issue(userId, NOW);
 
-		ArgumentCaptor<AuthTokenEntity> saved = ArgumentCaptor.forClass(AuthTokenEntity.class);
+		ArgumentCaptor<AuthToken> saved = ArgumentCaptor.forClass(AuthToken.class);
 		verify(repository).save(saved.capture());
 		assertThat(raw).hasSize(43);
 		assertThat(saved.getValue().getTokenHash()).isEqualTo(Sha256.hex(raw)).isNotEqualTo(raw);
@@ -78,7 +78,7 @@ class VerificationTokenServiceTest {
 
 	@Test
 	void consumeSpendsTheTokenAndReturnsItsUser() {
-		AuthTokenEntity token = token("raw", NOW.minusSeconds(60), NOW.plusSeconds(3600), null);
+		AuthToken token = token("raw", NOW.minusSeconds(60), NOW.plusSeconds(3600), null);
 		givenStored(token, "raw");
 		when(repository.markUsed(token.getId(), NOW)).thenReturn(1);
 
@@ -108,7 +108,7 @@ class VerificationTokenServiceTest {
 
 	@Test
 	void consumeLosesTheRaceWhenAnotherRequestSpentTheTokenFirst() {
-		AuthTokenEntity token = token("raw", NOW.minusSeconds(60), NOW.plusSeconds(3600), null);
+		AuthToken token = token("raw", NOW.minusSeconds(60), NOW.plusSeconds(3600), null);
 		givenStored(token, "raw");
 		when(repository.markUsed(token.getId(), NOW)).thenReturn(0);
 
@@ -118,7 +118,7 @@ class VerificationTokenServiceTest {
 	// resend limit
 
 	private void givenRecentTokens(int count) {
-		List<AuthTokenEntity> recent = new ArrayList<>();
+		List<AuthToken> recent = new ArrayList<>();
 		for (int i = 0; i < count; i++) {
 			recent.add(token("t" + i, NOW.minus(Duration.ofMinutes(50 - i * 10L)), NOW.plusSeconds(3600), null));
 		}

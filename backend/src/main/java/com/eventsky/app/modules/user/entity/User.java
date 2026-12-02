@@ -11,6 +11,9 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 import org.springframework.data.annotation.CreatedDate;
@@ -27,7 +30,9 @@ import java.util.UUID;
 @Entity
 @Table(name = "users")
 @EntityListeners(AuditingEntityListener.class)
-public class UserEntity {
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+public class User {
 
 	@Id
 	@GeneratedValue(strategy = GenerationType.UUID)
@@ -72,12 +77,9 @@ public class UserEntity {
 	@Column(name = "updated_at", nullable = false)
 	private Instant updatedAt;
 
-	protected UserEntity() {
-	}
-
-	public static UserEntity register(String email, String passwordHash, String fullName, String phone, boolean marketingOptIn,
+	public static User register(String email, String passwordHash, String fullName, String phone, boolean marketingOptIn,
 			Instant pdpaConsentedAt) {
-		UserEntity user = new UserEntity();
+		User user = new User();
 		user.email = email;
 		user.passwordHash = passwordHash;
 		user.fullName = fullName;
@@ -92,45 +94,5 @@ public class UserEntity {
 	public void verifyEmail(Instant verifiedAt) {
 		this.status = UserStatus.ACTIVE;
 		this.emailVerifiedAt = verifiedAt;
-	}
-
-	public UUID getId() {
-		return id;
-	}
-
-	public String getEmail() {
-		return email;
-	}
-
-	public String getPasswordHash() {
-		return passwordHash;
-	}
-
-	public String getFullName() {
-		return fullName;
-	}
-
-	public String getPhone() {
-		return phone;
-	}
-
-	public SystemRole getSystemRole() {
-		return systemRole;
-	}
-
-	public UserStatus getStatus() {
-		return status;
-	}
-
-	public Instant getEmailVerifiedAt() {
-		return emailVerifiedAt;
-	}
-
-	public boolean isMarketingOptIn() {
-		return marketingOptIn;
-	}
-
-	public Instant getPdpaConsentedAt() {
-		return pdpaConsentedAt;
 	}
 }

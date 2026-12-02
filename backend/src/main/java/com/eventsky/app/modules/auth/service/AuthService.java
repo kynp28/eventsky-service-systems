@@ -9,7 +9,7 @@ import com.eventsky.app.modules.auth.dto.VerifyEmailRequest;
 import com.eventsky.app.modules.auth.dto.VerifyEmailResponse;
 import com.eventsky.app.modules.notification.constant.NotificationType;
 import com.eventsky.app.modules.notification.service.NotificationService;
-import com.eventsky.app.modules.user.entity.UserEntity;
+import com.eventsky.app.modules.user.entity.User;
 import com.eventsky.app.modules.user.service.UserService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -66,7 +66,7 @@ public class AuthService {
 			throw new BusinessException(HttpStatus.BAD_REQUEST, "password: must be at most " + PASSWORD_MAX_BYTE + " bytes", VALIDATION_ERROR);
 		}
 		Instant now = clock.instant();
-		UserEntity user = userService.createPendingUser(request.email(), passwordEncoder.encode(request.password()),
+		User user = userService.createPendingUser(request.email(), passwordEncoder.encode(request.password()),
 				request.fullName().trim(), blankToNull(request.phone()), Boolean.TRUE.equals(request.marketingOptIn()), now);
 		queueVerificationEmail(user, now);
 		return RegisterResponse.from(user);
@@ -78,7 +78,7 @@ public class AuthService {
 	@Transactional
 	public VerifyEmailResponse verifyEmail(VerifyEmailRequest request) {
 		Instant now = clock.instant();
-		UserEntity user = userService.findPendingById(verificationTokenService.consume(request.token(), now))
+		User user = userService.findPendingById(verificationTokenService.consume(request.token(), now))
 				.orElseThrow(VerificationTokenService::invalidToken);
 		user.verifyEmail(now);
 		return VerifyEmailResponse.from(user);
@@ -91,7 +91,7 @@ public class AuthService {
 	 */
 	@Transactional
 	public void resendVerification(ResendVerificationRequest request) {
-		Optional<UserEntity> found = userService.findPendingByEmail(request.email());
+		Optional<User> found = userService.findPendingByEmail(request.email());
 		if (found.isEmpty()) {
 			return;
 		}
@@ -100,7 +100,7 @@ public class AuthService {
 		queueVerificationEmail(found.get(), now);
 	}
 
-	private void queueVerificationEmail(UserEntity user, Instant now) {
+	private void queueVerificationEmail(User user, Instant now) {
 		String token = verificationTokenService.issue(user.getId(), now);
 		String body = "Open this link to verify your email: " + authProperty.verificationUrl() + token
 				+ "\nThe link expires in " + authProperty.verificationTtl().toHours() + " hours.";

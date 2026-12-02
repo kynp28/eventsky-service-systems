@@ -11,6 +11,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -21,15 +22,12 @@ import org.springframework.web.bind.annotation.RestController;
 
 @Tag(name = "Auth", description = "สมัครสมาชิกและยืนยันอีเมล (ทุก endpoint เป็นสาธารณะ)")
 @RestController
+@RequiredArgsConstructor
 @RequestMapping("/api/v1/auth")
 @PreAuthorize("permitAll()")
 public class AuthController {
 
 	private final AuthService authService;
-
-	public AuthController(AuthService authService) {
-		this.authService = authService;
-	}
 
 	@Operation(summary = "สมัครสมาชิก",
 			description = "สร้างบัญชีสถานะ PENDING_VERIFICATION และใส่อีเมลยืนยันลงคิว ต้องส่ง pdpaConsent เป็น true "

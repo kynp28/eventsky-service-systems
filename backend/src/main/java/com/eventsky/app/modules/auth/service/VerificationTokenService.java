@@ -4,8 +4,9 @@ import com.eventsky.app.common.exception.BusinessException;
 import com.eventsky.app.common.security.Sha256;
 import com.eventsky.app.modules.auth.config.AuthProperty;
 import com.eventsky.app.modules.auth.constant.AuthTokenType;
-import com.eventsky.app.modules.auth.entity.AuthTokenEntity;
+import com.eventsky.app.modules.auth.entity.AuthToken;
 import com.eventsky.app.modules.auth.repository.AuthTokenRepository;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,6 +24,7 @@ import static com.eventsky.app.common.constant.ErrorCodeConstant.TOKEN_INVALID_O
  * Email verification tokens: issue one, spend one, and count how many were sent in the last hour. Only the SHA-256 of a token is stored.
  */
 @Service
+@RequiredArgsConstructor
 public class VerificationTokenService {
 
 	static final int RESEND_LIMIT = 3;
@@ -33,18 +35,13 @@ public class VerificationTokenService {
 	private final AuthProperty authProperty;
 	private final SecureRandom secureRandom = new SecureRandom();
 
-	public VerificationTokenService(AuthTokenRepository authTokenRepository, AuthProperty authProperty) {
-		this.authTokenRepository = authTokenRepository;
-		this.authProperty = authProperty;
-	}
-
 	/** Saves a new token for the user and returns the raw value, which exists only here and in the email. */
 	@Transactional
 	public String issue(UUID userId, Instant now) {
 		byte[] randomByte = new byte[TOKEN_BYTE];
 		secureRandom.nextBytes(randomByte);
 		String token = Base64.getUrlEncoder().withoutPadding().encodeToString(randomByte);
-		authTokenRepository.save(AuthTokenEntity.issue(userId, AuthTokenType.EMAIL_VERIFICATION, Sha256.hex(token),
+		authTokenRepository.save(AuthToken.issue(userId, AuthTokenType.EMAIL_VERIFICATION, Sha256.hex(token),
 				now.plus(authProperty.verificationTtl())));
 		return token;
 	}
@@ -57,7 +54,7 @@ public class VerificationTokenService {
 	 */
 	@Transactional
 	public UUID consume(String rawToken, Instant now) {
-		AuthTokenEntity token = authTokenRepository.findByTokenHashAndType(Sha256.hex(rawToken.trim()), AuthTokenType.EMAIL_VERIFICATION)
+		AuthToken token = authTokenRepository.findByTokenHashAndType(Sha256.hex(rawToken.trim()), AuthTokenType.EMAIL_VERIFICATION)
 				.filter(found -> found.isUsable(now))
 				.orElseThrow(VerificationTokenService::invalidToken);
 		if (authTokenRepository.markUsed(token.getId(), now) != 1) {
@@ -73,7 +70,7 @@ public class VerificationTokenService {
 	 */
 	@Transactional(readOnly = true)
 	public void ensureResendAllowed(UUID userId, Instant now) {
-		List<AuthTokenEntity> recentList = authTokenRepository.findByUserIdAndTypeAndCreatedAtAfterOrderByCreatedAtAsc(
+		List<AuthToken> recentList = authTokenRepository.findByUserIdAndTypeAndCreatedAtAfterOrderByCreatedAtAsc(
 				userId, AuthTokenType.EMAIL_VERIFICATION, now.minus(RESEND_WINDOW));
 		if (recentList.size() > RESEND_LIMIT) {
 			Instant freeAt = recentList.get(recentList.size() - RESEND_LIMIT - 1).getCreatedAt().plus(RESEND_WINDOW);
