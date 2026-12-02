@@ -38,7 +38,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
 	@ExceptionHandler(BusinessException.class)
 	public ResponseEntity<ApiResponse<Void>> handleBusiness(BusinessException ex) {
-		return ResponseEntity.status(ex.getStatus()).body(ApiResponse.error(ex.getMessage(), ex.getCode()));
+		ResponseEntity.BodyBuilder builder = ResponseEntity.status(ex.getStatus());
+		if (ex.getRetryAfterSecond() != null) {
+			builder.header(HttpHeaders.RETRY_AFTER, String.valueOf(ex.getRetryAfterSecond()));
+		}
+		return builder.body(ApiResponse.error(ex.getMessage(), ex.getCode()));
 	}
 
 	@ExceptionHandler(ConstraintViolationException.class)
