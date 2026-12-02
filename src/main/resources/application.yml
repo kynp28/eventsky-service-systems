@@ -49,3 +49,8 @@ eventsky:
     public-search-per-minute: 60
     auth-per-minute: 10
     default-per-minute: 300
+  cors:
+    allowed-origin: ${CORS_ALLOWED_ORIGIN:}
+  webhook:
+    secret: ${WEBHOOK_SECRET:}
+    allowed-ip: ${WEBHOOK_ALLOWED_IP:}

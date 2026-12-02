@@ -3,6 +3,7 @@ package com.eventsky.app.common.idempotency;
 import com.eventsky.app.common.constants.IdempotencyConstant;
 import com.eventsky.app.common.exception.BaseException;
 import com.eventsky.app.common.response.ApiErrorDetail;
+import com.eventsky.app.common.security.Sha256;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.HttpStatus;
@@ -17,9 +18,6 @@ import org.springframework.web.util.WebUtils;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -54,7 +52,7 @@ public class IdempotencyInterceptor implements HandlerInterceptor {
 			throw new IllegalStateException("IdempotencyFilter must run before an @Idempotent handler");
 		}
 		IdempotencyKeyRef ref = new IdempotencyKeyRef(scopeUser(), request.getMethod(), request.getRequestURI(), key);
-		Optional<IdempotencyRecord> replay = service.begin(ref, sha256(cachedRequest.getBody()));
+		Optional<IdempotencyRecord> replay = service.begin(ref, Sha256.hex(cachedRequest.getBody()));
 		if (replay.isPresent()) {
 			writeReplay(response, replay.get());
 			return false;
@@ -110,14 +108,6 @@ public class IdempotencyInterceptor implements HandlerInterceptor {
 		}
 		if (record.getResponseBody() != null) {
 			response.getOutputStream().write(record.getResponseBody().getBytes(StandardCharsets.UTF_8));
-		}
-	}
-
-	private static String sha256(byte[] body) {
-		try {
-			return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(body));
-		} catch (NoSuchAlgorithmException ex) {
-			throw new IllegalStateException("SHA-256 is required by the JDK", ex);
 		}
 	}
 }

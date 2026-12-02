@@ -30,8 +30,8 @@ public class RateLimitFilter extends OncePerRequestFilter {
 
 	private static final Logger log = LoggerFactory.getLogger(RateLimitFilter.class);
 
-	static final String LIMIT_HEADER = "X-RateLimit-Limit";
-	static final String REMAINING_HEADER = "X-RateLimit-Remaining";
+	public static final String LIMIT_HEADER = "X-RateLimit-Limit";
+	public static final String REMAINING_HEADER = "X-RateLimit-Remaining";
 
 	private final RateLimiter rateLimiter;
 	private final RateLimitProperty property;
