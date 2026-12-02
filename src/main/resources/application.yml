@@ -42,3 +42,10 @@ management:
     web:
       exposure:
         include: health,info
+
+eventsky:
+  rate-limit:
+    enabled: true
+    public-search-per-minute: 60
+    auth-per-minute: 10
+    default-per-minute: 300
