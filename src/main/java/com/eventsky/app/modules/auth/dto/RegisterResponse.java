@@ -6,6 +6,6 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.UUID;
 
 public record RegisterResponse(
-		@Schema(description = "New user id") UUID userId,
-		@Schema(description = "Always PENDING_VERIFICATION until the email is verified", example = "PENDING_VERIFICATION") UserStatus status) {
+		@Schema(description = "id ของผู้ใช้ที่สร้างใหม่") UUID userId,
+		@Schema(description = "เป็น PENDING_VERIFICATION จนกว่าจะยืนยันอีเมล", example = "PENDING_VERIFICATION") UserStatus status) {
 }

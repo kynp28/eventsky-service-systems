@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-@Tag(name = "Auth", description = "Sign-up and email verification")
+@Tag(name = "Auth", description = "สมัครสมาชิกและยืนยันอีเมล (ทุก endpoint เป็นสาธารณะ)")
 @RestController
 @RequestMapping("/api/v1/auth")
 @PreAuthorize("permitAll()")
@@ -31,35 +31,37 @@ public class AuthController {
 		this.authService = authService;
 	}
 
-	@Operation(summary = "Sign up",
-			description = "Creates an account in PENDING_VERIFICATION and queues the verification email. Public. pdpaConsent must be true.")
+	@Operation(summary = "สมัครสมาชิก",
+			description = "สร้างบัญชีสถานะ PENDING_VERIFICATION และใส่อีเมลยืนยันลงคิว ต้องส่ง pdpaConsent เป็น true "
+					+ "รหัสผ่านอย่างน้อย 8 ตัว มีตัวอักษรและตัวเลข อีเมลถูกเก็บเป็นตัวพิมพ์เล็ก สิทธิ์: สาธารณะ")
 	@ApiResponses({
-			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "201", description = "Account created"),
-			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409", description = "EMAIL_ALREADY_EXISTS: the email already has an account")
+			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "201", description = "สร้างบัญชีสำเร็จ"),
+			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409",
+					description = "EMAIL_ALREADY_EXISTS: อีเมลนี้มีบัญชีแล้ว (ถ้ายังไม่ยืนยันให้ใช้ resend-verification)")
 	})
 	@PostMapping("/register")
 	public ResponseEntity<ApiResponse<RegisterResponse>> register(@Valid @RequestBody RegisterRequest request) {
 		return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok(authService.register(request)));
 	}
 
-	@Operation(summary = "Verify email",
-			description = "Activates the account with the token from the email link. A token works once and expires after 24 hours. Public.")
+	@Operation(summary = "ยืนยันอีเมล",
+			description = "เปลี่ยนบัญชีเป็น ACTIVE ด้วย token จากลิงก์ในอีเมล token ใช้ได้ครั้งเดียวและหมดอายุใน 24 ชั่วโมง สิทธิ์: สาธารณะ")
 	@ApiResponses({
-			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Email verified, account is ACTIVE"),
+			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "ยืนยันสำเร็จ บัญชีเป็น ACTIVE"),
 			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400",
-					description = "VALIDATION_ERROR for a missing token, or TOKEN_INVALID_OR_EXPIRED for an unknown, used or expired token")
+					description = "VALIDATION_ERROR ไม่ส่ง token หรือ TOKEN_INVALID_OR_EXPIRED token ไม่รู้จัก หมดอายุ หรือถูกใช้แล้ว")
 	})
 	@PostMapping("/verify-email")
 	public ApiResponse<VerifyEmailResponse> verifyEmail(@Valid @RequestBody VerifyEmailRequest request) {
 		return ApiResponse.ok(authService.verifyEmail(request));
 	}
 
-	@Operation(summary = "Resend the verification email",
-			description = "Always answers 200 so it cannot reveal which emails are registered. At most 3 resends per hour for one account. Public.")
+	@Operation(summary = "ส่งอีเมลยืนยันซ้ำ",
+			description = "ตอบ 200 เสมอไม่ว่าอีเมลจะมีบัญชีหรือไม่ เพื่อไม่ให้เดาได้ว่าใครสมัครไว้ ส่งซ้ำได้ 3 ครั้งต่อชั่วโมงต่อบัญชี สิทธิ์: สาธารณะ")
 	@ApiResponses({
-			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Accepted"),
+			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "รับคำขอแล้ว"),
 			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "429",
-					description = "RATE_LIMITED: more than 3 resends in an hour; see the Retry-After header")
+					description = "RATE_LIMITED: ส่งซ้ำเกิน 3 ครั้งใน 1 ชั่วโมง ดูเวลารอใน header Retry-After")
 	})
 	@PostMapping("/resend-verification")
 	public ApiResponse<Void> resendVerification(@Valid @RequestBody ResendVerificationRequest request) {
