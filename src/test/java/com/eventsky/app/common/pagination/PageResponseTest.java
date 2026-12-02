@@ -1,7 +1,5 @@
 package com.eventsky.app.common.pagination;
 
-import com.eventsky.app.common.response.ApiMeta;
-import com.eventsky.app.common.response.ApiResponse;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
@@ -13,19 +11,31 @@ import static org.assertj.core.api.Assertions.assertThat;
 class PageResponseTest {
 
 	@Test
-	void convertZeroBasedPageToOneBasedMeta() {
-		ApiResponse<List<String>> response = PageResponse.of(new PageImpl<>(List.of("a", "b"), PageRequest.of(1, 2), 5));
+	void convertZeroBasedPageToOneBasedPage() {
+		PageResponse<String> response = PageResponse.of(new PageImpl<>(List.of("a", "b"), PageRequest.of(1, 2), 5));
 
-		assertThat(response.success()).isTrue();
-		assertThat(response.data()).containsExactly("a", "b");
-		assertThat(response.meta()).isEqualTo(new ApiMeta(2, 2, 5, 3));
+		assertThat(response.items()).containsExactly("a", "b");
+		assertThat(response.page()).isEqualTo(2);
+		assertThat(response.size()).isEqualTo(2);
+		assertThat(response.total()).isEqualTo(5);
+		assertThat(response.totalPages()).isEqualTo(3);
 	}
 
 	@Test
 	void reportZeroTotalForEmptyResult() {
-		ApiResponse<List<String>> response = PageResponse.of(new PageImpl<>(List.of(), PageRequest.of(0, 20), 0));
+		PageResponse<String> response = PageResponse.of(new PageImpl<String>(List.of(), PageRequest.of(0, 20), 0));
 
-		assertThat(response.data()).isEmpty();
-		assertThat(response.meta()).isEqualTo(new ApiMeta(1, 20, 0, 0));
+		assertThat(response.items()).isEmpty();
+		assertThat(response.page()).isEqualTo(1);
+		assertThat(response.size()).isEqualTo(20);
+		assertThat(response.total()).isZero();
+		assertThat(response.totalPages()).isZero();
+	}
+
+	@Test
+	void mapEachItemWhenAMapperIsGiven() {
+		PageResponse<Integer> response = PageResponse.of(new PageImpl<>(List.of("a", "bb"), PageRequest.of(0, 2), 2), String::length);
+
+		assertThat(response.items()).containsExactly(1, 2);
 	}
 }

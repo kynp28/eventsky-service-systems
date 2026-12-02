@@ -47,7 +47,7 @@ class ApiSecurityErrorTest {
 	}
 
 	@Test
-	void answer401AsAnApiResponseWithABearerChallengeAndTheTraceId() throws Exception {
+	void answer401AsAnApiResponseWithABearerChallenge() throws Exception {
 		MDC.put(TraceConstant.MDC_KEY, "trace-401");
 		MockHttpServletResponse response = new MockHttpServletResponse();
 
@@ -56,11 +56,12 @@ class ApiSecurityErrorTest {
 		assertThat(response.getStatus()).isEqualTo(401);
 		assertThat(response.getHeader("WWW-Authenticate")).isEqualTo("Bearer");
 		assertThat(response.getContentType()).startsWith("application/json");
-		assertThat(response.getContentAsString()).contains("\"success\":false", "\"code\":\"UNAUTHORIZED\"", "\"traceId\":\"trace-401\"");
+		assertThat(response.getContentAsString()).contains("\"success\":false", "\"code\":\"UNAUTHORIZED\"");
+		assertThat(response.getContentAsString()).doesNotContain("traceId");
 	}
 
 	@Test
-	void answer403AsAnApiResponseWithTheTraceId() throws Exception {
+	void answer403AsAnApiResponse() throws Exception {
 		MDC.put(TraceConstant.MDC_KEY, "trace-403");
 		MockHttpServletResponse response = new MockHttpServletResponse();
 
@@ -68,7 +69,8 @@ class ApiSecurityErrorTest {
 
 		assertThat(response.getStatus()).isEqualTo(403);
 		assertThat(response.getContentType()).startsWith("application/json");
-		assertThat(response.getContentAsString()).contains("\"success\":false", "\"code\":\"FORBIDDEN\"", "\"traceId\":\"trace-403\"");
+		assertThat(response.getContentAsString()).contains("\"success\":false", "\"code\":\"FORBIDDEN\"");
+		assertThat(response.getContentAsString()).doesNotContain("traceId");
 	}
 
 	@Test

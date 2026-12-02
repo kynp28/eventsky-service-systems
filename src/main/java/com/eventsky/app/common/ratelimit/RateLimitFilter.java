@@ -1,6 +1,6 @@
 package com.eventsky.app.common.ratelimit;
 
-import com.eventsky.app.common.exception.BaseException;
+import com.eventsky.app.common.exception.BusinessException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -76,8 +76,8 @@ public class RateLimitFilter extends OncePerRequestFilter {
 		if (result.firstRejection()) {
 			log.warn("Rate limit exceeded key={} limit={}/min", key, result.limit());
 		}
-		ModelAndView rendered = exceptionResolver.resolveException(request, response, null, new BaseException(HttpStatus.TOO_MANY_REQUESTS,
-				RATE_LIMITED, "Too many requests, retry after " + result.retryAfterSecond() + " seconds"));
+		ModelAndView rendered = exceptionResolver.resolveException(request, response, null, new BusinessException(HttpStatus.TOO_MANY_REQUESTS,
+				"Too many requests, retry after " + result.retryAfterSecond() + " seconds", RATE_LIMITED));
 		if (rendered == null) {
 			response.sendError(HttpStatus.TOO_MANY_REQUESTS.value());
 		}

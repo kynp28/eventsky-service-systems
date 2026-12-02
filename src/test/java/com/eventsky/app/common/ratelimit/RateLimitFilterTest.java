@@ -4,7 +4,7 @@ import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
-import com.eventsky.app.common.exception.BaseException;
+import com.eventsky.app.common.exception.BusinessException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -179,7 +179,7 @@ class RateLimitFilterTest {
 		assertThat(Long.parseLong(response.getHeader("Retry-After"))).isGreaterThanOrEqualTo(1);
 		ArgumentCaptor<Exception> captor = ArgumentCaptor.forClass(Exception.class);
 		verify(resolver).resolveException(any(), any(), isNull(), captor.capture());
-		assertThat(captor.getValue()).isInstanceOfSatisfying(BaseException.class, ex -> {
+		assertThat(captor.getValue()).isInstanceOfSatisfying(BusinessException.class, ex -> {
 			assertThat(ex.getStatus()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS);
 			assertThat(ex.getCode()).isEqualTo("RATE_LIMITED");
 			assertThat(ex.getMessage()).contains("retry after");

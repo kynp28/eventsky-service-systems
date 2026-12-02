@@ -1,7 +1,6 @@
 package com.eventsky.app.common.pagination;
 
-import com.eventsky.app.common.exception.BaseException;
-import com.eventsky.app.common.response.ApiErrorDetail;
+import com.eventsky.app.common.exception.BusinessException;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.MethodParameter;
 import org.springframework.data.domain.Sort;
@@ -80,9 +79,9 @@ class PageQueryArgumentResolverTest {
 		request.setParameter("sort", "title");
 
 		assertThatThrownBy(() -> resolve("withoutRule", request))
-				.isInstanceOfSatisfying(BaseException.class, ex -> {
+				.isInstanceOfSatisfying(BusinessException.class, ex -> {
 					assertThat(ex.getCode()).isEqualTo("VALIDATION_ERROR");
-					assertThat(ex.getDetail()).containsExactly(new ApiErrorDetail("sort", "unsupported sort field: title"));
+					assertThat(ex.getMessage()).isEqualTo("sort: unsupported sort field: title");
 				});
 	}
 

@@ -1,7 +1,6 @@
 package com.eventsky.app.common.pagination;
 
-import com.eventsky.app.common.exception.BaseException;
-import com.eventsky.app.common.response.ApiErrorDetail;
+import com.eventsky.app.common.exception.BusinessException;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -33,17 +32,17 @@ public record PageQuery(int page, int size, Sort sort) {
 	 */
 	public static PageQuery of(String pageText, String sizeText, List<String> sortTextList, Set<String> sortableSet,
 			String defaultSortText) {
-		List<ApiErrorDetail> detail = new ArrayList<>();
-		int page = parseInt("page", pageText, DEFAULT_PAGE, 1, Integer.MAX_VALUE, detail);
-		int size = parseInt("size", sizeText, DEFAULT_SIZE, 1, MAX_SIZE, detail);
-		Sort sort = parseSort(sortTextList, sortableSet, defaultSortText, detail);
-		if (!detail.isEmpty()) {
-			throw new BaseException(HttpStatus.BAD_REQUEST, VALIDATION_ERROR, "Validation failed", detail);
+		List<String> issueList = new ArrayList<>();
+		int page = parseInt("page", pageText, DEFAULT_PAGE, 1, Integer.MAX_VALUE, issueList);
+		int size = parseInt("size", sizeText, DEFAULT_SIZE, 1, MAX_SIZE, issueList);
+		Sort sort = parseSort(sortTextList, sortableSet, defaultSortText, issueList);
+		if (!issueList.isEmpty()) {
+			throw new BusinessException(HttpStatus.BAD_REQUEST, String.join("; ", issueList), VALIDATION_ERROR);
 		}
 		return new PageQuery(page, size, sort);
 	}
 
-	private static int parseInt(String field, String text, int defaultValue, int min, int max, List<ApiErrorDetail> detail) {
+	private static int parseInt(String field, String text, int defaultValue, int min, int max, List<String> issueList) {
 		if (text == null || text.isBlank()) {
 			return defaultValue;
 		}
@@ -53,15 +52,15 @@ public record PageQuery(int page, int size, Sort sort) {
 				return value;
 			}
 			String issue = max == Integer.MAX_VALUE ? "must be at least " + min : "must be between " + min + " and " + max;
-			detail.add(new ApiErrorDetail(field, issue));
+			issueList.add(field + ": " + issue);
 		} catch (NumberFormatException ex) {
-			detail.add(new ApiErrorDetail(field, "must be an integer"));
+			issueList.add(field + ": must be an integer");
 		}
 		return defaultValue;
 	}
 
 	private static Sort parseSort(List<String> sortTextList, Set<String> sortableSet, String defaultSortText,
-			List<ApiErrorDetail> detail) {
+			List<String> issueList) {
 		List<String> requestedList = sortTextList == null ? List.of() : sortTextList;
 		Set<String> allowedSet = sortableSet == null ? Set.of() : sortableSet;
 		String defaultText = defaultSortText == null ? "" : defaultSortText;
@@ -72,9 +71,9 @@ public record PageQuery(int page, int size, Sort sort) {
 			String[] part = text.split(",", -1);
 			String field = part[0].trim();
 			if (!allowedSet.contains(field)) {
-				detail.add(new ApiErrorDetail("sort", "unsupported sort field: " + shorten(field)));
+				issueList.add("sort: unsupported sort field: " + shorten(field));
 			} else if (part.length > 2 || (part.length == 2 && !isDirection(part[1]))) {
-				detail.add(new ApiErrorDetail("sort", "direction must be asc or desc: " + shorten(text)));
+				issueList.add("sort: direction must be asc or desc: " + shorten(text));
 			} else {
 				Sort.Direction direction = part.length == 2 && part[1].trim().equalsIgnoreCase("desc")
 						? Sort.Direction.DESC : Sort.Direction.ASC;

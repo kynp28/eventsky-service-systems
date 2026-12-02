@@ -1,7 +1,6 @@
 package com.eventsky.app.common.pagination;
 
-import com.eventsky.app.common.exception.BaseException;
-import com.eventsky.app.common.response.ApiErrorDetail;
+import com.eventsky.app.common.exception.BusinessException;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -21,12 +20,12 @@ class PageQueryTest {
 		return PageQuery.of(page, size, sort, SORTABLE, defaultSort);
 	}
 
-	private static void assertRejected(Runnable call, ApiErrorDetail... expectedDetail) {
+	private static void assertRejected(Runnable call, String... expectedIssue) {
 		assertThatThrownBy(call::run)
-				.isInstanceOfSatisfying(BaseException.class, ex -> {
+				.isInstanceOfSatisfying(BusinessException.class, ex -> {
 					assertThat(ex.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
 					assertThat(ex.getCode()).isEqualTo("VALIDATION_ERROR");
-					assertThat(ex.getDetail()).containsExactly(expectedDetail);
+					assertThat(ex.getMessage()).isEqualTo(String.join("; ", expectedIssue));
 				});
 	}
 
@@ -55,23 +54,23 @@ class PageQueryTest {
 
 	@Test
 	void rejectSizeAboveMaxWithValidationError() {
-		assertRejected(() -> parse("1", "101", List.of(), ""), new ApiErrorDetail("size", "must be between 1 and 100"));
+		assertRejected(() -> parse("1", "101", List.of(), ""), "size: must be between 1 and 100");
 	}
 
 	@Test
 	void rejectSizeBelowOne() {
-		assertRejected(() -> parse("1", "0", List.of(), ""), new ApiErrorDetail("size", "must be between 1 and 100"));
+		assertRejected(() -> parse("1", "0", List.of(), ""), "size: must be between 1 and 100");
 	}
 
 	@Test
 	void rejectPageBelowOne() {
-		assertRejected(() -> parse("0", "20", List.of(), ""), new ApiErrorDetail("page", "must be at least 1"));
+		assertRejected(() -> parse("0", "20", List.of(), ""), "page: must be at least 1");
 	}
 
 	@Test
 	void rejectNonIntegerAndOverflowValue() {
-		assertRejected(() -> parse("abc", null, List.of(), ""), new ApiErrorDetail("page", "must be an integer"));
-		assertRejected(() -> parse(null, "99999999999", List.of(), ""), new ApiErrorDetail("size", "must be an integer"));
+		assertRejected(() -> parse("abc", null, List.of(), ""), "page: must be an integer");
+		assertRejected(() -> parse(null, "99999999999", List.of(), ""), "size: must be an integer");
 	}
 
 	@Test
@@ -89,13 +88,13 @@ class PageQueryTest {
 	@Test
 	void rejectSortFieldOutsideWhitelist() {
 		assertRejected(() -> parse(null, null, List.of("password"), ""),
-				new ApiErrorDetail("sort", "unsupported sort field: password"));
+				"sort: unsupported sort field: password");
 	}
 
 	@Test
 	void rejectAnySortFieldWhenNothingIsSortable() {
 		assertRejected(() -> PageQuery.of(null, null, List.of("title"), Set.of(), ""),
-				new ApiErrorDetail("sort", "unsupported sort field: title"));
+				"sort: unsupported sort field: title");
 	}
 
 	@Test
@@ -112,17 +111,17 @@ class PageQueryTest {
 		String longField = "x".repeat(200);
 
 		assertRejected(() -> parse(null, null, List.of(longField), ""),
-				new ApiErrorDetail("sort", "unsupported sort field: " + "x".repeat(50) + "..."));
+				"sort: unsupported sort field: " + "x".repeat(50) + "...");
 		assertRejected(() -> parse(null, null, List.of("title," + "y".repeat(200)), ""),
-				new ApiErrorDetail("sort", "direction must be asc or desc: title," + "y".repeat(44) + "..."));
+				"sort: direction must be asc or desc: title," + "y".repeat(44) + "...");
 	}
 
 	@Test
 	void rejectInvalidDirection() {
 		assertRejected(() -> parse(null, null, List.of("title,up"), ""),
-				new ApiErrorDetail("sort", "direction must be asc or desc: title,up"));
+				"sort: direction must be asc or desc: title,up");
 		assertRejected(() -> parse(null, null, List.of("title,asc,desc"), ""),
-				new ApiErrorDetail("sort", "direction must be asc or desc: title,asc,desc"));
+				"sort: direction must be asc or desc: title,asc,desc");
 	}
 
 	@Test
@@ -134,8 +133,8 @@ class PageQueryTest {
 	@Test
 	void collectEveryInvalidParameterInOneException() {
 		assertRejected(() -> parse("0", "101", List.of("password"), ""),
-				new ApiErrorDetail("page", "must be at least 1"),
-				new ApiErrorDetail("size", "must be between 1 and 100"),
-				new ApiErrorDetail("sort", "unsupported sort field: password"));
+				"page: must be at least 1",
+				"size: must be between 1 and 100",
+				"sort: unsupported sort field: password");
 	}
 }

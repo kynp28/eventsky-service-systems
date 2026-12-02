@@ -1,7 +1,6 @@
 package com.eventsky.app.common.idempotency;
 
-import com.eventsky.app.common.exception.BaseException;
-import com.eventsky.app.common.response.ApiErrorDetail;
+import com.eventsky.app.common.exception.BusinessException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
@@ -94,9 +93,9 @@ class IdempotencyInterceptorTest {
 	@Test
 	void rejectMissingHeaderWith400() {
 		assertThatThrownBy(() -> interceptor.preHandle(rawRequest(null), new MockHttpServletResponse(), handler("create")))
-				.isInstanceOfSatisfying(BaseException.class, ex -> {
+				.isInstanceOfSatisfying(BusinessException.class, ex -> {
 					assertThat(ex.getCode()).isEqualTo("VALIDATION_ERROR");
-					assertThat(ex.getDetail()).containsExactly(new ApiErrorDetail("Idempotency-Key", "is required"));
+					assertThat(ex.getMessage()).isEqualTo("Idempotency-Key: is required");
 				});
 		verifyNoInteractions(service);
 	}
@@ -105,8 +104,8 @@ class IdempotencyInterceptorTest {
 	void rejectHeaderThatIsNotACanonicalUuid() {
 		for (String invalid : new String[] {"abc", "1-1-1-1-1", KEY + "0"}) {
 			assertThatThrownBy(() -> interceptor.preHandle(rawRequest(invalid), new MockHttpServletResponse(), handler("create")))
-					.isInstanceOfSatisfying(BaseException.class,
-							ex -> assertThat(ex.getDetail()).containsExactly(new ApiErrorDetail("Idempotency-Key", "must be a UUID")));
+					.isInstanceOfSatisfying(BusinessException.class,
+							ex -> assertThat(ex.getMessage()).isEqualTo("Idempotency-Key: must be a UUID"));
 		}
 		verifyNoInteractions(service);
 	}
@@ -124,7 +123,7 @@ class IdempotencyInterceptorTest {
 		request.setContentType("multipart/form-data; boundary=x");
 
 		assertThatThrownBy(() -> interceptor.preHandle(request, new MockHttpServletResponse(), handler("create")))
-				.isInstanceOfSatisfying(BaseException.class, ex -> {
+				.isInstanceOfSatisfying(BusinessException.class, ex -> {
 					assertThat(ex.getStatus()).isEqualTo(HttpStatus.UNSUPPORTED_MEDIA_TYPE);
 					assertThat(ex.getCode()).isEqualTo("UNSUPPORTED_MEDIA_TYPE");
 				});

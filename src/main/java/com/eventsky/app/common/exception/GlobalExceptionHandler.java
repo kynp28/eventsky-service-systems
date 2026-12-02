@@ -1,7 +1,6 @@
 package com.eventsky.app.common.exception;
 
 import com.eventsky.app.common.constants.TraceConstant;
-import com.eventsky.app.common.response.ApiErrorDetail;
 import com.eventsky.app.common.response.ApiResponse;
 import jakarta.validation.ConstraintViolationException;
 import org.slf4j.Logger;
@@ -22,6 +21,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import static com.eventsky.app.common.constants.ErrorCodeConstant.VALIDATION_ERROR;
@@ -29,49 +29,52 @@ import static com.eventsky.app.common.constants.ErrorCodeConstant.VALIDATION_ERR
 /**
  * Extends ResponseEntityExceptionHandler so Spring MVC's own exceptions (404, 405, 415, malformed JSON,
  * type mismatch) are rendered as ApiResponse instead of falling into the catch-all 500.
+ * The trace id is not in the body; it is the X-Trace-Id response header and the traceId in the logs.
  */
 @RestControllerAdvice
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
 	private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
-	@ExceptionHandler(BaseException.class)
-	public ResponseEntity<ApiResponse<Void>> handleBase(BaseException ex) {
-		return ResponseEntity.status(ex.getStatus()).body(ApiResponse.error(ex.getCode(), ex.getMessage(), ex.getDetail()));
+	@ExceptionHandler(BusinessException.class)
+	public ResponseEntity<ApiResponse<Void>> handleBusiness(BusinessException ex) {
+		return ResponseEntity.status(ex.getStatus()).body(ApiResponse.error(ex.getMessage(), ex.getCode()));
 	}
 
 	@ExceptionHandler(ConstraintViolationException.class)
 	public ResponseEntity<ApiResponse<Void>> handleConstraintViolation(ConstraintViolationException ex) {
-		List<ApiErrorDetail> detail = ex.getConstraintViolations().stream()
-				.map(violation -> new ApiErrorDetail(violation.getPropertyPath().toString(), violation.getMessage()))
-				.toList();
-		return ResponseEntity.badRequest().body(ApiResponse.error(VALIDATION_ERROR, "Validation failed", detail));
+		List<String> issueList = new ArrayList<>();
+		ex.getConstraintViolations().forEach(violation ->
+				issueList.add(violation.getPropertyPath() + ": " + violation.getMessage()));
+		return ResponseEntity.badRequest().body(ApiResponse.error(String.join("; ", issueList), VALIDATION_ERROR));
 	}
 
 	@ExceptionHandler(AuthenticationException.class)
 	public ResponseEntity<ApiResponse<Void>> handleAuthentication() {
-		return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(ApiResponse.error("UNAUTHORIZED", "Authentication required"));
+		return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(ApiResponse.error("Authentication required", "UNAUTHORIZED"));
 	}
 
 	@ExceptionHandler(AccessDeniedException.class)
 	public ResponseEntity<ApiResponse<Void>> handleAccessDenied() {
-		return ResponseEntity.status(HttpStatus.FORBIDDEN).body(ApiResponse.error("FORBIDDEN", "Access denied"));
+		return ResponseEntity.status(HttpStatus.FORBIDDEN).body(ApiResponse.error("Access denied", "FORBIDDEN"));
 	}
 
 	@ExceptionHandler(Exception.class)
 	public ResponseEntity<ApiResponse<Void>> handleUnexpected(Exception ex) {
 		log.error("Unhandled exception traceId={}", MDC.get(TraceConstant.MDC_KEY), ex);
 		return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-				.body(ApiResponse.error("INTERNAL_ERROR", "Internal server error"));
+				.body(ApiResponse.error("Internal server error", "INTERNAL_ERROR"));
 	}
 
 	@Override
 	protected ResponseEntity<Object> handleMethodArgumentNotValid(MethodArgumentNotValidException ex, HttpHeaders headers,
 			HttpStatusCode status, WebRequest request) {
-		List<ApiErrorDetail> detail = ex.getBindingResult().getAllErrors().stream()
-				.map(GlobalExceptionHandler::toDetail)
-				.toList();
-		return ResponseEntity.status(status).body(ApiResponse.error(VALIDATION_ERROR, "Validation failed", detail));
+		List<String> issueList = new ArrayList<>();
+		for (ObjectError error : ex.getBindingResult().getAllErrors()) {
+			String field = error instanceof FieldError fieldError ? fieldError.getField() : error.getObjectName();
+			issueList.add(field + ": " + error.getDefaultMessage());
+		}
+		return ResponseEntity.status(status).body(ApiResponse.error(String.join("; ", issueList), VALIDATION_ERROR));
 	}
 
 	@Override
@@ -85,11 +88,6 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 				: status != null ? status.name() : "ERROR";
 		String message = body instanceof ProblemDetail problem && problem.getDetail() != null ? problem.getDetail()
 				: status != null ? status.getReasonPhrase() : "Error";
-		return ResponseEntity.status(statusCode).headers(headers).body(ApiResponse.error(code, message));
-	}
-
-	private static ApiErrorDetail toDetail(ObjectError error) {
-		String field = error instanceof FieldError fieldError ? fieldError.getField() : error.getObjectName();
-		return new ApiErrorDetail(field, error.getDefaultMessage());
+		return ResponseEntity.status(statusCode).headers(headers).body(ApiResponse.error(message, code));
 	}
 }

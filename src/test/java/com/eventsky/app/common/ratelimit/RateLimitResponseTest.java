@@ -67,7 +67,8 @@ class RateLimitResponseTest {
 		assertThat(rejected.getStatus()).isEqualTo(429);
 		assertThat(rejected.getContentType()).startsWith("application/json");
 		assertThat(rejected.getContentAsString()).contains("\"success\":false", "\"code\":\"RATE_LIMITED\"",
-				"retry after 60 seconds", "\"traceId\":\"trace-429\"");
+				"retry after 60 seconds");
+		assertThat(rejected.getContentAsString()).doesNotContain("traceId");
 		assertThat(rejected.getHeader("Retry-After")).isEqualTo("60");
 		assertThat(rejected.getHeader("X-RateLimit-Limit")).isEqualTo("1");
 		assertThat(rejected.getHeader("X-RateLimit-Remaining")).isEqualTo("0");

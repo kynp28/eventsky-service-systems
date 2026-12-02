@@ -27,29 +27,28 @@
 
 ### 1.1 โครงสร้าง Response
 
+รูปแบบแบนแบบเดียวกับโปรเจกต์ Homglai (ตรงกับ `common/response` และ `common/exception`): `message` และ `code` มีเฉพาะที่จำเป็น field ที่เป็น `null` จะไม่ถูกส่ง
+
 สำเร็จ:
 
 ```json
-{
-  "success": true,
-  "data": { },
-  "meta": { "page": 1, "size": 20, "totalItems": 134, "totalPages": 7 }
-}
+{ "success": true, "message": "OK", "data": { } }
 ```
 
-ผิดพลาด (ใช้รูปแบบเดียวกันทั้งระบบ ตรงกับ `common/response` และ `common/exception`):
+สำเร็จแบบแบ่งหน้า (`page` เริ่มที่ 1):
 
 ```json
-{
-  "success": false,
-  "error": {
-    "code": "TICKET_SOLD_OUT",
-    "message": "ตั๋วประเภทนี้หมดแล้ว",
-    "details": [ { "field": "items[0].quantity", "issue": "เหลือ 1 ใบ" } ],
-    "traceId": "9f2c1a..."
-  }
-}
+{ "success": true, "message": "OK",
+  "data": { "items": [ ], "page": 1, "size": 20, "total": 134, "totalPages": 7 } }
 ```
+
+ผิดพลาด (ถ้าหลาย field ผิด รวมไว้ใน `message` คั่นด้วย `;` เช่น `size: must be between 1 and 100; sort: unsupported sort field: password`):
+
+```json
+{ "success": false, "message": "ตั๋วประเภทนี้หมดแล้ว", "code": "TICKET_SOLD_OUT" }
+```
+
+Trace id อยู่ใน header `X-Trace-Id` และ log ไม่อยู่ใน body
 
 ### 1.2 รหัสสถานะ HTTP
 
@@ -64,7 +63,7 @@
 | 422 | ผ่านรูปแบบแต่ผิดกฎธุรกิจ เช่น เกินกำหนดคืนเงิน, โค้ดหมดอายุ |
 | 429 | เกิน Rate limit |
 
-### 1.3 รหัสข้อผิดพลาด (`error.code`)
+### 1.3 รหัสข้อผิดพลาด (`code`)
 
 | โมดูล | รหัส |
 |---|---|
@@ -374,8 +373,8 @@ POST /api/v1/events/{eventId}/checkin
 
 → 200 { "data": { "result": "SUCCESS", "ticketId": "…", "holderName": "สมชาย ใจดี",
                   "ticketTypeName": "Early Bird", "checkedInAt": "2026-03-14T02:07:41Z" } }
-→ 409 { "error": { "code": "ALREADY_CHECKED_IN",
-                   "details": [ { "firstCheckedInAt": "2026-03-14T02:03:10Z" } ] } }
+→ 409 { "success": false, "code": "ALREADY_CHECKED_IN",
+                   "message": "Already checked in at 2026-03-14T02:03:10Z" }
 → 422 QR_INVALID | TICKET_NOT_VALID | WRONG_EVENT | OUTSIDE_CHECKIN_WINDOW
 ```
 

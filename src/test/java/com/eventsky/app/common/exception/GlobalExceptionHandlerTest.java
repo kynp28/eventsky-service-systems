@@ -5,7 +5,6 @@ import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 import com.eventsky.app.common.constants.TraceConstant;
-import com.eventsky.app.common.response.ApiErrorDetail;
 import com.eventsky.app.common.response.ApiResponse;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
@@ -32,7 +31,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.List;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -74,7 +72,7 @@ class GlobalExceptionHandlerTest {
 				null, new HttpHeaders(), HttpStatus.INTERNAL_SERVER_ERROR, null);
 
 		assertThat(response.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
-		assertThat(((ApiResponse<?>) response.getBody()).error().code()).isEqualTo("INTERNAL_SERVER_ERROR");
+		assertThat(((ApiResponse<?>) response.getBody()).code()).isEqualTo("INTERNAL_SERVER_ERROR");
 		assertThat(logAppender.list).hasSize(1);
 		ILoggingEvent event = logAppender.list.get(0);
 		assertThat(event.getLevel()).isEqualTo(Level.ERROR);
@@ -96,29 +94,25 @@ class GlobalExceptionHandlerTest {
 		mockMvc.perform(get("/probe/base"))
 				.andExpect(status().isConflict())
 				.andExpect(jsonPath("$.success").value(false))
-				.andExpect(jsonPath("$.error.code").value("EVENT_INVALID_STATE"))
-				.andExpect(jsonPath("$.error.message").value("event is not editable"))
-				.andExpect(jsonPath("$.error.traceId").value("trace-test"))
-				.andExpect(jsonPath("$.data").doesNotExist())
-				.andExpect(jsonPath("$.error.detail").doesNotExist());
+				.andExpect(jsonPath("$.code").value("EVENT_INVALID_STATE"))
+				.andExpect(jsonPath("$.message").value("event is not editable"))
+				.andExpect(jsonPath("$.data").doesNotExist());
 	}
 
 	@Test
-	void baseExceptionWithDetailReturnDetailList() throws Exception {
-		mockMvc.perform(get("/probe/base-detail"))
-				.andExpect(status().isBadRequest())
-				.andExpect(jsonPath("$.error.code").value("VALIDATION_ERROR"))
-				.andExpect(jsonPath("$.error.detail[0].field").value("size"))
-				.andExpect(jsonPath("$.error.detail[0].issue").value("too big"));
+	void businessExceptionWithoutCodeUseTheStatusNameAsCode() throws Exception {
+		mockMvc.perform(get("/probe/no-code"))
+				.andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.code").value("NOT_FOUND"))
+				.andExpect(jsonPath("$.message").value("event not found"));
 	}
 
 	@Test
-	void invalidBodyReturnFieldDetail() throws Exception {
+	void invalidBodyReturnFieldAndIssueInTheMessage() throws Exception {
 		mockMvc.perform(post("/probe/body").contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"\"}"))
 				.andExpect(status().isBadRequest())
-				.andExpect(jsonPath("$.error.code").value("VALIDATION_ERROR"))
-				.andExpect(jsonPath("$.error.detail[0].field").value("name"))
-				.andExpect(jsonPath("$.error.detail[0].issue").value("name required"));
+				.andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
+				.andExpect(jsonPath("$.message").value("name: name required"));
 	}
 
 	@Test
@@ -126,7 +120,7 @@ class GlobalExceptionHandlerTest {
 		mockMvc.perform(post("/probe/body").contentType(MediaType.APPLICATION_JSON).content("{not json"))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.success").value(false))
-				.andExpect(jsonPath("$.error.code").value("VALIDATION_ERROR"))
+				.andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
 				.andExpect(content().string(not(containsString("JsonParseException"))));
 	}
 
@@ -134,46 +128,44 @@ class GlobalExceptionHandlerTest {
 	void parameterTypeMismatchReturnBadRequest() throws Exception {
 		mockMvc.perform(get("/probe/number").param("id", "abc"))
 				.andExpect(status().isBadRequest())
-				.andExpect(jsonPath("$.error.code").value("VALIDATION_ERROR"));
+				.andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
 	}
 
 	@Test
 	void unsupportedMethodReturnMethodNotAllowed() throws Exception {
 		mockMvc.perform(post("/probe/base"))
 				.andExpect(status().isMethodNotAllowed())
-				.andExpect(jsonPath("$.error.code").value("METHOD_NOT_ALLOWED"))
-				.andExpect(jsonPath("$.error.traceId").value("trace-test"));
+				.andExpect(jsonPath("$.code").value("METHOD_NOT_ALLOWED"));
 	}
 
 	@Test
-	void constraintViolationReturnFieldDetail() throws Exception {
+	void constraintViolationReturnFieldAndIssueInTheMessage() throws Exception {
 		mockMvc.perform(get("/probe/violation"))
 				.andExpect(status().isBadRequest())
-				.andExpect(jsonPath("$.error.code").value("VALIDATION_ERROR"))
-				.andExpect(jsonPath("$.error.detail[0].field").value("name"));
+				.andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
+				.andExpect(jsonPath("$.message").value(containsString("name")));
 	}
 
 	@Test
 	void authenticationExceptionReturnUnauthorized() throws Exception {
 		mockMvc.perform(get("/probe/unauthenticated"))
 				.andExpect(status().isUnauthorized())
-				.andExpect(jsonPath("$.error.code").value("UNAUTHORIZED"));
+				.andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
 	}
 
 	@Test
 	void accessDeniedReturnForbidden() throws Exception {
 		mockMvc.perform(get("/probe/denied"))
 				.andExpect(status().isForbidden())
-				.andExpect(jsonPath("$.error.code").value("FORBIDDEN"));
+				.andExpect(jsonPath("$.code").value("FORBIDDEN"));
 	}
 
 	@Test
 	void unexpectedExceptionHideInternalMessageAndStackTrace() throws Exception {
 		mockMvc.perform(get("/probe/boom"))
 				.andExpect(status().is(HttpStatus.INTERNAL_SERVER_ERROR.value()))
-				.andExpect(jsonPath("$.error.code").value("INTERNAL_ERROR"))
-				.andExpect(jsonPath("$.error.message").value("Internal server error"))
-				.andExpect(jsonPath("$.error.traceId").value("trace-test"))
+				.andExpect(jsonPath("$.code").value("INTERNAL_ERROR"))
+				.andExpect(jsonPath("$.message").value("Internal server error"))
 				.andExpect(content().string(not(containsString("db password"))))
 				.andExpect(content().string(not(containsString("stackTrace"))));
 	}
@@ -186,13 +178,12 @@ class GlobalExceptionHandlerTest {
 
 		@GetMapping("/probe/base")
 		String base() {
-			throw new BaseException(HttpStatus.CONFLICT, "EVENT_INVALID_STATE", "event is not editable");
+			throw new BusinessException(HttpStatus.CONFLICT, "event is not editable", "EVENT_INVALID_STATE");
 		}
 
-		@GetMapping("/probe/base-detail")
-		String baseDetail() {
-			throw new BaseException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Validation failed",
-					List.of(new ApiErrorDetail("size", "too big")));
+		@GetMapping("/probe/no-code")
+		String noCode() {
+			throw new BusinessException(HttpStatus.NOT_FOUND, "event not found");
 		}
 
 		@PostMapping("/probe/body")
