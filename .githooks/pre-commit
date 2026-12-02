@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# pre-commit: รัน unit test เฉพาะ module ที่ถูกแก้ ถ้าไม่ผ่านจะ commit ไม่ได้
+set -euo pipefail
+ROOT="$(git rev-parse --show-toplevel)"
+files="$(git diff --cached --name-only --diff-filter=ACMRD)"
+[ -z "$files" ] && exit 0
+
+modules=()
+all=0
+while IFS= read -r f; do
+  case "$f" in
+    src/main/java/com/eventsky/app/modules/*|src/test/java/com/eventsky/app/modules/*)
+      m="${f#*/modules/}"; m="${m%%/*}"
+      [[ "$m" == *.java ]] && continue
+      modules+=("$m") ;;
+    src/main/java/com/eventsky/app/common/*|src/test/java/com/eventsky/app/common/*|\
+src/test/java/com/eventsky/app/db/*)
+      modules+=(core) ;;
+    pom.xml|src/main/resources/*|src/test/resources/*|src/main/java/*|src/test/java/*)
+      all=1 ;;
+  esac
+done <<< "$files"
+
+if [ "$all" = 1 ]; then
+  echo "[pre-commit] แก้ pom/resources/โค้ดส่วนกลาง -> รัน unit test ทุก module"
+  bash "$ROOT/scripts/test-modules.sh" || { echo "[pre-commit] unit test ไม่ผ่าน commit ถูกยกเลิก"; exit 1; }
+  exit 0
+fi
+[ ${#modules[@]} -eq 0 ] && exit 0
+
+uniq_modules=($(printf '%s\n' "${modules[@]}" | sort -u))
+echo "[pre-commit] module ที่เปลี่ยน: ${uniq_modules[*]}"
+bash "$ROOT/scripts/test-modules.sh" "${uniq_modules[@]}" || { echo "[pre-commit] unit test ไม่ผ่าน commit ถูกยกเลิก"; exit 1; }
+echo "[pre-commit] unit test ผ่าน"
