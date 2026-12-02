@@ -51,6 +51,18 @@ public class UserService {
 		return userRepository.findByEmail(normalizeEmail(email)).filter(user -> user.getStatus() == UserStatus.PENDING_VERIFICATION);
 	}
 
+	/** The user with this email in any status; the email is matched in lower case. */
+	@Transactional(readOnly = true)
+	public Optional<User> findByEmail(String email) {
+		return userRepository.findByEmail(normalizeEmail(email));
+	}
+
+	/** The user with this id in any status. */
+	@Transactional(readOnly = true)
+	public Optional<User> findById(UUID id) {
+		return userRepository.findById(id);
+	}
+
 	/** The user with this id, only while the account is still waiting for email verification. */
 	@Transactional(readOnly = true)
 	public Optional<User> findPendingById(UUID id) {
