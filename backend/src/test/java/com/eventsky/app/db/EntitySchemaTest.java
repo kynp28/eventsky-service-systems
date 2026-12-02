@@ -2,6 +2,7 @@ package com.eventsky.app.db;
 
 import com.eventsky.app.modules.auth.constant.AuthTokenType;
 import com.eventsky.app.modules.auth.entity.AuthToken;
+import com.eventsky.app.modules.auth.entity.RefreshToken;
 import com.eventsky.app.modules.notification.constant.NotificationType;
 import com.eventsky.app.modules.notification.service.NotificationService;
 import com.eventsky.app.modules.user.constant.SystemRole;
@@ -85,6 +86,11 @@ class EntitySchemaTest {
 	@Test
 	void mapAuthTokenEntityOnlyToColumnsThatExistAndFillEveryRequiredOne() throws IOException {
 		assertEntityMatchesTable(AuthToken.class);
+	}
+
+	@Test
+	void mapRefreshTokenEntityOnlyToColumnsThatExistAndFillEveryRequiredOne() throws IOException {
+		assertEntityMatchesTable(RefreshToken.class);
 	}
 
 	@Test

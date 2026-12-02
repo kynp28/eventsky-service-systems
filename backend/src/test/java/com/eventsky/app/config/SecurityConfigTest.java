@@ -2,6 +2,7 @@ package com.eventsky.app.config;
 
 import com.eventsky.app.common.security.CorsProperty;
 import org.junit.jupiter.api.Test;
+import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.cors.CorsConfiguration;
@@ -56,6 +57,28 @@ class SecurityConfigTest {
 		assertThat(cors.getAllowedHeaders()).containsExactlyInAnyOrder("Authorization", "Content-Type", "Idempotency-Key", "X-Trace-Id");
 		assertThat(cors.getExposedHeaders()).containsExactlyInAnyOrder("X-Trace-Id", "X-RateLimit-Limit", "X-RateLimit-Remaining",
 				"Retry-After", "Idempotent-Replayed");
+	}
+
+	private static String bearerFor(String path) {
+		MockHttpServletRequest request = new MockHttpServletRequest("POST", path);
+		request.setRequestURI(path);
+		request.addHeader("Authorization", "Bearer some.expired.token");
+		return SecurityConfig.bearerTokenResolver().resolve(request);
+	}
+
+	@Test
+	void ignoreAStaleBearerTokenOnTheOpenAuthEndpoints() {
+		for (String path : List.of("/api/v1/auth/login", "/api/v1/auth/refresh", "/api/v1/auth/register", "/api/v1/auth/verify-email",
+				"/api/v1/auth/resend-verification")) {
+			assertThat(bearerFor(path)).as(path).isNull();
+		}
+	}
+
+	@Test
+	void stillReadTheBearerTokenForLogoutAndEveryOtherEndpoint() {
+		for (String path : List.of("/api/v1/auth/logout", "/api/v1/orders", "/api/v1/me")) {
+			assertThat(bearerFor(path)).as(path).isEqualTo("some.expired.token");
+		}
 	}
 
 	@Test
