@@ -28,14 +28,15 @@ merge เข้า `develop` ผ่าน Pull Request เท่านั้น 
 
 ## 3. มาตรฐานโค้ด
 
-โครง package: `com.eventsky.app.modules.<module>/{controller,service,repository,entity,dto,constant,mapper,event}`
+โครง package: `com.eventsky.app.modules.<module>/{controller,service,repository,entity,dto,constants,mapper,event}`
 ส่วนใช้ร่วม: `common/` (response, exception, security, idempotency, ratelimit, pagination, audit, config, constants)
 
 - **เขียนน้อยที่สุด / ใช้ซ้ำ** — หาของเดิมก่อนเขียนใหม่ (`ApiResponse`, `PageQuery`, `BusinessException`, `@Idempotent`, `AuditService`)
   ถ้าโค้ดเดียวกันโผล่ครั้งที่ 2 ให้ดึงเป็น method/utility ใน `common/` ห้าม copy
+- **แยกตามงาน** — หนึ่งงาน (use case) ต่อหนึ่ง service เมื่อ logic ยาว ถ้า service ใหญ่ให้แยกงานย่อยเป็น service เล็ก (เช่น `AuthService` เรียง `UserService` + `VerificationTokenService`) เหมือน module ใน Homglai
 - **Controller บาง** — รับ request, validate, เรียก service, ห่อด้วย `ApiResponse.ok(...)` ไม่มี logic
 - **Service** — logic ทั้งหมด, `@Transactional(readOnly = true)` สำหรับ read, ผิดกติกาให้ throw `BusinessException`
-- **Dto เป็น `record`** + annotation validation ไม่ส่ง entity ออก API
+- **Dto เป็น `record`** + annotation validation ไม่ส่ง entity ออก API แปลง entity เป็น DTO ด้วย `static from(...)` ใน record
 - **Logic อยู่ใน Java** — ไม่เขียน business logic ด้วย PL/pgSQL (ยกเว้น `reject_modification()` ที่กัน audit/ledger ถูกแก้)
 - **สไตล์เดียวกันทั้งโปรเจกต์** — ตรงไปตรงมา: for/if ธรรมดา ตัวแปรชื่อเต็ม หลีกเลี่ยง stream ซ้อนหลายชั้น, ternary ซ้อน
 - **ชื่อ** — class `PascalCase` เอกพจน์ (`EventEntity`, `OrderService`), method/ตัวแปร `camelCase`, constant `UPPER_SNAKE` ห้ามตัวย่อสั้น ๆ
