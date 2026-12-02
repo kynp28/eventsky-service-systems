@@ -32,6 +32,23 @@ jobs:
       - name: Make the Maven wrapper executable
         run: chmod +x mvnw
 
+      # The wrapper downloads Maven itself; keep it between runs so a short network failure does not fail the job
+      - name: Cache the Maven distribution
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/wrapper
+          key: maven-wrapper-${{ hashFiles('backend/.mvn/wrapper/maven-wrapper.properties') }}
+
+      # Download Maven up front and try again a few times if Maven Central cannot be reached
+      - name: Download Maven
+        run: |
+          for attempt in 1 2 3; do
+            ./mvnw -B -v && exit 0
+            echo "Maven download failed (attempt $attempt), retrying in 15 seconds"
+            sleep 15
+          done
+          exit 1
+
       - name: Run unit tests
         run: ./mvnw -B test
 
