@@ -20,6 +20,10 @@ import org.springframework.security.config.annotation.web.configurers.AbstractHt
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
+import org.springframework.security.oauth2.server.resource.web.BearerTokenResolver;
+import org.springframework.security.oauth2.server.resource.web.DefaultBearerTokenResolver;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.security.web.authentication.AnonymousAuthenticationFilter;
@@ -31,7 +35,7 @@ import org.springframework.web.servlet.HandlerExceptionResolver;
 import java.util.List;
 
 /**
- * Baseline security. JWT filter and RBAC are added when the auth module is implemented.
+ * Baseline security: stateless, bearer-token (JWT) authentication, role checks with PreAuthorize, CORS, rate limit and idempotency filters.
  */
 @Configuration
 @EnableConfigurationProperties({RateLimitProperty.class, CorsProperty.class, WebhookProperty.class})
@@ -39,6 +43,8 @@ import java.util.List;
 public class SecurityConfig {
 
 	private static final long CORS_MAX_AGE_SECOND = 3600;
+	private static final String AUTH_PATH = "/api/v1/auth/";
+	private static final String LOGOUT_PATH = "/api/v1/auth/logout";
 
 	/**
 	 * The rate limit filter sits right after the anonymous filter: by then the logged-in user is known (a JWT filter added
@@ -48,19 +54,41 @@ public class SecurityConfig {
 	@Bean
 	SecurityFilterChain filterChain(HttpSecurity http, RateLimiter rateLimiter, RateLimitProperty rateLimitProperty,
 			@Qualifier("handlerExceptionResolver") HandlerExceptionResolver exceptionResolver,
-			ApiAuthenticationEntryPoint authenticationEntryPoint, ApiAccessDeniedHandler accessDeniedHandler) throws Exception {
+			ApiAuthenticationEntryPoint authenticationEntryPoint, ApiAccessDeniedHandler accessDeniedHandler,
+			JwtDecoder jwtDecoder, JwtAuthenticationConverter jwtAuthenticationConverter) throws Exception {
 		http
 				.csrf(AbstractHttpConfigurer::disable)
 				.cors(Customizer.withDefaults())
 				.sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 				.exceptionHandling(e -> e.authenticationEntryPoint(authenticationEntryPoint).accessDeniedHandler(accessDeniedHandler))
+				.oauth2ResourceServer(o -> o
+						.bearerTokenResolver(bearerTokenResolver())
+						.jwt(j -> j.decoder(jwtDecoder).jwtAuthenticationConverter(jwtAuthenticationConverter))
+						.authenticationEntryPoint(authenticationEntryPoint)
+						.accessDeniedHandler(accessDeniedHandler))
 				.addFilterAfter(new RateLimitFilter(rateLimiter, rateLimitProperty, exceptionResolver), AnonymousAuthenticationFilter.class)
 				.addFilterAfter(new IdempotencyFilter(), AuthorizationFilter.class)
 				.authorizeHttpRequests(a -> a
 						.requestMatchers("/actuator/health/**", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
+						.requestMatchers("/api/v1/auth/logout").authenticated()
 						.requestMatchers("/api/v1/auth/**").permitAll()
 						.anyRequest().authenticated());
 		return http.build();
+	}
+
+	/**
+	 * An expired access token often travels with the very request that needs a new one, so the public auth endpoints ignore the
+	 * Authorization header instead of failing with 401. Logout is the exception: it needs the signed-in user.
+	 */
+	static BearerTokenResolver bearerTokenResolver() {
+		DefaultBearerTokenResolver defaultResolver = new DefaultBearerTokenResolver();
+		return request -> {
+			String path = request.getRequestURI();
+			if (path.startsWith(AUTH_PATH) && !path.equals(LOGOUT_PATH)) {
+				return null;
+			}
+			return defaultResolver.resolve(request);
+		};
 	}
 
 	/**

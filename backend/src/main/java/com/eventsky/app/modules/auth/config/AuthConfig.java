@@ -4,6 +4,6 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Configuration;
 
 @Configuration
-@EnableConfigurationProperties(AuthProperty.class)
+@EnableConfigurationProperties({AuthProperty.class, JwtProperty.class})
 public class AuthConfig {
 }
