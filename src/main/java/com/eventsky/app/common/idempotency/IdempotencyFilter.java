@@ -5,11 +5,8 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import org.springframework.core.Ordered;
-import org.springframework.core.annotation.Order;
 import org.springframework.http.InvalidMediaTypeException;
 import org.springframework.http.MediaType;
-import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 import org.springframework.web.util.ContentCachingResponseWrapper;
 
@@ -20,9 +17,9 @@ import java.util.Set;
  * Buffers the request body and the response body of requests that carry an Idempotency-Key, so the interceptor
  * can hash the body before the handler runs and store the response after it. Requests without the header, reads
  * and non-JSON bodies (file uploads, forms) pass untouched, so they are neither buffered in memory nor capped at 1 MB.
+ * Not a Spring bean on purpose: SecurityConfig adds it to the security chain after the authorization check, so a request
+ * that was rate limited or rejected as unauthorized never has its body read.
  */
-@Component
-@Order(Ordered.HIGHEST_PRECEDENCE + 10)
 public class IdempotencyFilter extends OncePerRequestFilter {
 
 	static final int MAX_BODY_BYTE = 1_048_576;
