@@ -15,7 +15,7 @@ fi
 patterns=()
 for m in "$@"; do
   if [ "$m" = core ]; then
-    patterns+=("$BASE/common/**/*Test" "$BASE/db/**/*Test" "$BASE/*Tests")
+    patterns+=("$BASE/common/**/*Test" "$BASE/config/**/*Test" "$BASE/db/**/*Test" "$BASE/*Tests")
   else
     patterns+=("$BASE/modules/$m/**/*Test")
   fi

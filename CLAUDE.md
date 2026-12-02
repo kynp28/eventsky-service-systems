@@ -52,7 +52,7 @@ merge เข้า `develop` ผ่าน Pull Request เท่านั้น 
 - `XControllerSecurityTest` (แยกไฟล์): ตรวจสิทธิ์ role ถูก/ผิด และไม่ล็อกอิน
 - Service test: ตรวจ logic ทั้งทางสำเร็จและทาง error
 - ใช้ fixture ร่วมถ้ามี อย่าสร้างข้อมูลซ้ำ ๆ
-- รัน: `scripts/test-modules.sh <module>` (`core` = common/db) ต้องผ่านก่อน commit (pre-commit รันให้เอง)
+- รัน: `scripts/test-modules.sh <module>` (`core` = common, config, db) ต้องผ่านก่อน commit (pre-commit รันให้เอง)
 - ลง hook ครั้งแรก: `scripts/install-hooks.sh`
 
 ## 5. Swagger UI
