@@ -1,6 +1,6 @@
 # Eventsky Service Systems — Standard การพัฒนา
 
-โปรเจกต์ backend อยู่ที่ root (Spring Boot 4 / Java 21 / Maven / PostgreSQL + Flyway)
+โปรเจกต์ backend อยู่ที่ `backend/` (Spring Boot 4 / Java 21 / Maven / PostgreSQL + Flyway)
 ทุกครั้งที่ implement ให้ทำตามไฟล์นี้ทั้งหมด และตาม `.claude/software_engineering_ipo_agent_persona.md`
 
 ## 1. ตั้งชื่อ branch
@@ -28,29 +28,31 @@ merge เข้า `develop` ผ่าน Pull Request เท่านั้น 
 
 ## 3. มาตรฐานโค้ด
 
-โครง package: `com.eventsky.app.modules.<module>/{controller,service,repository,entity,dto,constant,mapper,event}`
-ส่วนใช้ร่วม: `common/` (response, exception, security, idempotency, ratelimit, pagination, audit, config, constants)
+โครง package: `com.eventsky.app.modules.<module>/{controller,service,repository,entity,dto,constant,mapper,event,config}`
+ส่วนใช้ร่วม: `config/` (SecurityConfig, OpenApiConfig, filter, handler ของ security) และ `common/` (response, exception, idempotency, ratelimit, pagination, audit, security, constant)
 
 - **เขียนน้อยที่สุด / ใช้ซ้ำ** — หาของเดิมก่อนเขียนใหม่ (`ApiResponse`, `PageQuery`, `BusinessException`, `@Idempotent`, `AuditService`)
   ถ้าโค้ดเดียวกันโผล่ครั้งที่ 2 ให้ดึงเป็น method/utility ใน `common/` ห้าม copy
+- **แยกตามงาน** — หนึ่งงาน (use case) ต่อหนึ่ง service เมื่อ logic ยาว ถ้า service ใหญ่ให้แยกงานย่อยเป็น service เล็ก (เช่น `AuthService` เรียง `UserService` + `VerificationTokenService`) เหมือน module ใน Homglai
 - **Controller บาง** — รับ request, validate, เรียก service, ห่อด้วย `ApiResponse.ok(...)` ไม่มี logic
 - **Service** — logic ทั้งหมด, `@Transactional(readOnly = true)` สำหรับ read, ผิดกติกาให้ throw `BusinessException`
-- **Dto เป็น `record`** + annotation validation ไม่ส่ง entity ออก API
+- **Lombok** — ใช้ `@Getter`, `@NoArgsConstructor(access = PROTECTED)` กับ entity และ `@RequiredArgsConstructor` กับ service/controller ที่มี constructor เดียว (ตั้งค่า annotation processor ใน `pom.xml` แล้ว)
+- **Dto เป็น `record`** + annotation validation ไม่ส่ง entity ออก API แปลง entity เป็น DTO ด้วย `static from(...)` ใน record
 - **Logic อยู่ใน Java** — ไม่เขียน business logic ด้วย PL/pgSQL (ยกเว้น `reject_modification()` ที่กัน audit/ledger ถูกแก้)
 - **สไตล์เดียวกันทั้งโปรเจกต์** — ตรงไปตรงมา: for/if ธรรมดา ตัวแปรชื่อเต็ม หลีกเลี่ยง stream ซ้อนหลายชั้น, ternary ซ้อน
-- **ชื่อ** — class `PascalCase` เอกพจน์ (`EventEntity`, `OrderService`), method/ตัวแปร `camelCase`, constant `UPPER_SNAKE` ห้ามตัวย่อสั้น ๆ
+- **ชื่อ** — class `PascalCase` เอกพจน์ entity ไม่ต่อท้าย Entity (`Event`, `User`) service ต่อท้าย Service (`OrderService`), method/ตัวแปร `camelCase`, constant `UPPER_SNAKE` ห้ามตัวย่อสั้น ๆ
 - **Security** — ทุก controller ใส่ `@PreAuthorize` ระบุ role, อย่าเชื่อ input จาก client
 - **ฐานข้อมูล** — แก้ schema ด้วย Flyway `V<n>__ชื่อ.sql` เท่านั้น ห้ามแก้ไฟล์ migration ที่ merge แล้ว
 - **Comment** — ประโยคสั้น ๆ บอกว่า class / method / block ทำอะไร ไม่อธิบายซ้ำสิ่งที่โค้ดบอกอยู่แล้ว
 
 ## 4. Unit test
 
-- ทุก endpoint ต้องมี test ที่ `src/test/java/com/eventsky/app/modules/<module>/{controller,service}/`
+- ทุก endpoint ต้องมี test ที่ `backend/src/test/java/com/eventsky/app/modules/<module>/{controller,service}/`
 - `XControllerTest` (MockMvc standalone, mock service): ตรวจ status, รูป response, validation ผิด, error จาก service
 - `XControllerSecurityTest` (แยกไฟล์): ตรวจสิทธิ์ role ถูก/ผิด และไม่ล็อกอิน
 - Service test: ตรวจ logic ทั้งทางสำเร็จและทาง error
 - ใช้ fixture ร่วมถ้ามี อย่าสร้างข้อมูลซ้ำ ๆ
-- รัน: `scripts/test-modules.sh <module>` (`core` = common/db) ต้องผ่านก่อน commit (pre-commit รันให้เอง)
+- รัน: `scripts/test-modules.sh <module>` (`core` = common, config, db) ต้องผ่านก่อน commit (pre-commit รันให้เอง)
 - ลง hook ครั้งแรก: `scripts/install-hooks.sh`
 
 ## 5. Swagger UI

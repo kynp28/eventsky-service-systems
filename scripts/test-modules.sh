@@ -6,7 +6,7 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 BASE=com/eventsky/app
-cd "$ROOT"
+cd "$ROOT/backend"
 
 if [ $# -eq 0 ]; then
   exec bash ./mvnw -B -q test
@@ -15,7 +15,7 @@ fi
 patterns=()
 for m in "$@"; do
   if [ "$m" = core ]; then
-    patterns+=("$BASE/common/**/*Test" "$BASE/db/**/*Test" "$BASE/*Tests")
+    patterns+=("$BASE/common/**/*Test" "$BASE/config/**/*Test" "$BASE/db/**/*Test" "$BASE/*Tests")
   else
     patterns+=("$BASE/modules/$m/**/*Test")
   fi

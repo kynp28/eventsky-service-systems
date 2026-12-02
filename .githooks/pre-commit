@@ -9,14 +9,15 @@ modules=()
 all=0
 while IFS= read -r f; do
   case "$f" in
-    src/main/java/com/eventsky/app/modules/*|src/test/java/com/eventsky/app/modules/*)
+    backend/src/main/java/com/eventsky/app/modules/*|backend/src/test/java/com/eventsky/app/modules/*)
       m="${f#*/modules/}"; m="${m%%/*}"
       [[ "$m" == *.java ]] && continue
       modules+=("$m") ;;
-    src/main/java/com/eventsky/app/common/*|src/test/java/com/eventsky/app/common/*|\
-src/test/java/com/eventsky/app/db/*)
+    backend/src/main/java/com/eventsky/app/common/*|backend/src/test/java/com/eventsky/app/common/*|\
+backend/src/main/java/com/eventsky/app/config/*|backend/src/test/java/com/eventsky/app/config/*|\
+backend/src/test/java/com/eventsky/app/db/*)
       modules+=(core) ;;
-    pom.xml|src/main/resources/*|src/test/resources/*|src/main/java/*|src/test/java/*)
+    backend/pom.xml|backend/src/main/resources/*|backend/src/test/resources/*|backend/src/main/java/*|backend/src/test/java/*)
       all=1 ;;
   esac
 done <<< "$files"
