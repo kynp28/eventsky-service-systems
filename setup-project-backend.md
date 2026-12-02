@@ -1337,13 +1337,13 @@ Table announcements {
 | หัวข้อ | สิ่งที่ต้องทำ |
 |---|---|
 | Extension | `CREATE EXTENSION IF NOT EXISTS citext, btree_gist, pg_trgm;` ใช้ `citext` กับ `users.email` |
-| `updated_at` | สร้าง Trigger `set_updated_at()` กับทุกตารางที่มีคอลัมน์ `updated_at` |
+| `updated_at` | ตั้งใน Java ด้วย `@LastModifiedDate` (เปิด `@EnableJpaAuditing` ตอนสร้าง entity ตัวแรก) ไม่ใช้ Trigger ใน DB (V1 สร้างไว้ และ `V3__remove_plpgsql_business_logic.sql` ถอดออก) |
 | CHECK | `events.end_at > start_at`, `events.capacity > 0`, `event_sessions.end_at > start_at`, `ticket_types.price_satang >= 0` และ `FREE` ต้องเป็น 0, `ticket_types.sold_count + reserved_count <= quota`, `orders.total_satang = subtotal_satang - discount_satang + fee_satang`, `order_items.line_total_satang = unit_price_satang * quantity`, `payouts.net_satang = gross - refund - platform_fee - gateway_fee`, `promo_codes.code = upper(code)` |
 | Partial Unique Index | `check_ins(ticket_id)` เมื่อ `result = 'SUCCESS' AND session_id IS NULL`, `check_ins(ticket_id, session_id)` เมื่อ `result = 'SUCCESS' AND session_id IS NOT NULL`, `organization_bank_accounts(organization_id)` เมื่อ `is_default`, `waitlist_entries(ticket_type_id, user_id)` เมื่อสถานะเป็น `WAITING` หรือ `OFFERED` |
 | Exclusion Constraint | ห้ามห้องเดียวกันในงานเดียวกันมีเวลาซ้อนกัน: `EXCLUDE USING gist (event_id WITH =, room WITH =, tstzrange(start_at, end_at) WITH &&) WHERE (room IS NOT NULL AND status <> 'CANCELLED')` |
 | Sequence | `order_code_seq` สำหรับสร้าง `orders.code` เช่น `ORD-2026-000123` |
-| จองโควตาแบบ atomic | ฟังก์ชัน `reserve_ticket_quota(ticket_type_id, qty)` ใช้ `UPDATE ... SET reserved_count = reserved_count + qty WHERE id = ? AND status = 'ON_SALE' AND sold_count + reserved_count + qty <= quota` แล้วตรวจจำนวนแถวที่ถูกแก้ ควบคู่กับ `confirm_ticket_quota` (reserved → sold) และ `release_ticket_quota` |
-| ตารางเพิ่มได้อย่างเดียว | `audit_logs` และ `ledger_entries` ใส่ Trigger ปฏิเสธ `UPDATE` และ `DELETE` |
+| จองโควตาแบบ atomic | `@Modifying @Query` ใน repository ของ `ticket_types` ใช้ `UPDATE ... SET reserved_count = reserved_count + :qty WHERE id = :id AND status = 'ON_SALE' AND sold_count + reserved_count + :qty <= quota` แล้วตรวจจำนวนแถวที่ถูกแก้ (0 คือตั๋วไม่พอ) ควบคู่กับ query ยืนยัน (reserved → sold) และปล่อย ไม่ใช้ฟังก์ชันใน DB (V1 สร้างไว้ และ V3 ถอดออก) |
+| ตารางเพิ่มได้อย่างเดียว | `audit_logs` และ `ledger_entries` ใส่ Trigger ปฏิเสธ `UPDATE` และ `DELETE` (`reject_modification()` เป็น PL/pgSQL เพียงตัวเดียวที่คงไว้ เพื่อกันการแก้ข้อมูลการเงินและ audit แม้มีคนรัน SQL ตรง) |
 | ค้นหางาน | `GIN` index บน `events.title` ด้วย `pg_trgm` และ index `events(status, start_at)` สำหรับหน้ารายการ |
 | ตารางข้อมูลเริ่มต้น | `event_categories`, `notification_templates` (ภาษา `th`), `system_settings` (เช่น เวลาหมดอายุ Order 15 นาที, ค่าธรรมเนียมเริ่มต้น) ใส่ใน `V1.1__seed_data.sql` |
 | ตารางที่ยังไม่อยู่ใน V1 | เฟส V2: สปอนเซอร์/บูธ, กะเจ้าหน้าที่, จองสถานที่, งบประมาณ, ใบประกาศนียบัตร, แบบประเมิน เพิ่มด้วย Migration ในภายหลัง |

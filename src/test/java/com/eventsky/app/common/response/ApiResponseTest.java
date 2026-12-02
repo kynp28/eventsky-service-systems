@@ -1,38 +1,28 @@
 package com.eventsky.app.common.response;
 
-import com.eventsky.app.common.constants.TraceConstant;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
-import org.slf4j.MDC;
-
-import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 class ApiResponseTest {
 
-	@AfterEach
-	void clearMdc() {
-		MDC.clear();
+	@Test
+	void okCarryDataWithOkMessageAndNoCode() {
+		ApiResponse<String> response = ApiResponse.ok("data");
+
+		assertThat(response.success()).isTrue();
+		assertThat(response.message()).isEqualTo("OK");
+		assertThat(response.data()).isEqualTo("data");
+		assertThat(response.code()).isNull();
 	}
 
 	@Test
-	void errorCarryCodeMessageDetailAndTraceIdFromMdc() {
-		MDC.put(TraceConstant.MDC_KEY, "trace-1");
-		List<ApiErrorDetail> detail = List.of(new ApiErrorDetail("name", "must not be blank"));
-
-		ApiResponse<Void> response = ApiResponse.error("VALIDATION_ERROR", "Validation failed", detail);
+	void errorCarryMessageAndCodeWithoutData() {
+		ApiResponse<Void> response = ApiResponse.error("Validation failed", "VALIDATION_ERROR");
 
 		assertThat(response.success()).isFalse();
+		assertThat(response.message()).isEqualTo("Validation failed");
+		assertThat(response.code()).isEqualTo("VALIDATION_ERROR");
 		assertThat(response.data()).isNull();
-		assertThat(response.error()).isEqualTo(new ApiError("VALIDATION_ERROR", "Validation failed", detail, "trace-1"));
-	}
-
-	@Test
-	void errorWithoutMdcHaveNullTraceIdAndEmptyDetail() {
-		ApiResponse<Void> response = ApiResponse.error("NOT_FOUND", "missing");
-
-		assertThat(response.error().traceId()).isNull();
-		assertThat(response.error().detail()).isEmpty();
 	}
 }

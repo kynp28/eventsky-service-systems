@@ -1,6 +1,6 @@
 package com.eventsky.app.common.idempotency;
 
-import com.eventsky.app.common.exception.BaseException;
+import com.eventsky.app.common.exception.BusinessException;
 import com.eventsky.app.common.exception.GlobalExceptionHandler;
 import com.eventsky.app.common.response.ApiResponse;
 import org.junit.jupiter.api.BeforeEach;
@@ -73,7 +73,7 @@ class IdempotencyEndpointTest {
 
 		mockMvc.perform(order("/probe/order", KEY, "{\"mode\":\"other\"}"))
 				.andExpect(status().isUnprocessableEntity())
-				.andExpect(jsonPath("$.error.code").value("IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_BODY"));
+				.andExpect(jsonPath("$.code").value("IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_BODY"));
 
 		assertThat(controller.executionCount.get()).isEqualTo(1);
 	}
@@ -91,8 +91,8 @@ class IdempotencyEndpointTest {
 	void missingHeaderIsRejectedWith400AndTheHandlerDoesNotRun() throws Exception {
 		mockMvc.perform(order("/probe/order", null, "{\"mode\":\"ok\"}"))
 				.andExpect(status().isBadRequest())
-				.andExpect(jsonPath("$.error.code").value("VALIDATION_ERROR"))
-				.andExpect(jsonPath("$.error.detail[0].field").value("Idempotency-Key"));
+				.andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
+				.andExpect(jsonPath("$.message").value("Idempotency-Key: is required"));
 
 		assertThat(controller.executionCount.get()).isZero();
 	}
@@ -101,7 +101,7 @@ class IdempotencyEndpointTest {
 	void aFailedRequestIsNotStoredSoTheSameKeyCanBeRetried() throws Exception {
 		mockMvc.perform(order("/probe/order", KEY, "{\"mode\":\"fail\"}"))
 				.andExpect(status().isUnprocessableEntity())
-				.andExpect(jsonPath("$.error.code").value("BUSINESS_RULE"));
+				.andExpect(jsonPath("$.code").value("BUSINESS_RULE"));
 		assertThat(store.recordList()).isEmpty();
 
 		mockMvc.perform(order("/probe/order", KEY, "{\"mode\":\"ok\"}"))
@@ -139,7 +139,7 @@ class IdempotencyEndpointTest {
 	void aNonJsonBodyOnAnIdempotentEndpointIsRejectedWith415() throws Exception {
 		mockMvc.perform(post("/probe/order").header("Idempotency-Key", KEY).contentType(MediaType.TEXT_PLAIN).content("x"))
 				.andExpect(status().isUnsupportedMediaType())
-				.andExpect(jsonPath("$.error.code").value("UNSUPPORTED_MEDIA_TYPE"));
+				.andExpect(jsonPath("$.code").value("UNSUPPORTED_MEDIA_TYPE"));
 
 		assertThat(controller.executionCount.get()).isZero();
 	}
@@ -162,7 +162,7 @@ class IdempotencyEndpointTest {
 		@PostMapping("/probe/order")
 		ResponseEntity<ApiResponse<Map<String, Integer>>> create(@RequestBody Map<String, String> body) {
 			if ("fail".equals(body.get("mode"))) {
-				throw new BaseException(HttpStatus.UNPROCESSABLE_ENTITY, "BUSINESS_RULE", "rejected");
+				throw new BusinessException(HttpStatus.UNPROCESSABLE_ENTITY, "rejected", "BUSINESS_RULE");
 			}
 			return ResponseEntity.status(HttpStatus.CREATED)
 					.body(ApiResponse.ok(Map.of("execution", executionCount.incrementAndGet())));

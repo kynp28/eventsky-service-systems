@@ -1,8 +1,7 @@
 package com.eventsky.app.common.idempotency;
 
 import com.eventsky.app.common.constants.IdempotencyConstant;
-import com.eventsky.app.common.exception.BaseException;
-import com.eventsky.app.common.response.ApiErrorDetail;
+import com.eventsky.app.common.exception.BusinessException;
 import com.eventsky.app.common.security.Sha256;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -18,7 +17,6 @@ import org.springframework.web.util.WebUtils;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.regex.Pattern;
@@ -45,8 +43,7 @@ public class IdempotencyInterceptor implements HandlerInterceptor {
 		String key = readKey(request);
 		CachedBodyRequest cachedRequest = WebUtils.getNativeRequest(request, CachedBodyRequest.class);
 		if (cachedRequest == null && !IdempotencyFilter.isJsonOrAbsent(request.getContentType())) {
-			throw new BaseException(HttpStatus.UNSUPPORTED_MEDIA_TYPE, HttpStatus.UNSUPPORTED_MEDIA_TYPE.name(),
-					"An idempotent endpoint accepts a JSON body only");
+			throw new BusinessException(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "An idempotent endpoint accepts a JSON body only");
 		}
 		if (cachedRequest == null || WebUtils.getNativeResponse(response, ContentCachingResponseWrapper.class) == null) {
 			throw new IllegalStateException("IdempotencyFilter must run before an @Idempotent handler");
@@ -90,9 +87,8 @@ public class IdempotencyInterceptor implements HandlerInterceptor {
 		return key.toLowerCase(Locale.ROOT);
 	}
 
-	private static BaseException invalidKey(String issue) {
-		return new BaseException(HttpStatus.BAD_REQUEST, VALIDATION_ERROR, "Validation failed",
-				List.of(new ApiErrorDetail(IdempotencyConstant.HEADER, issue)));
+	private static BusinessException invalidKey(String issue) {
+		return new BusinessException(HttpStatus.BAD_REQUEST, IdempotencyConstant.HEADER + ": " + issue, VALIDATION_ERROR);
 	}
 
 	private static String scopeUser() {

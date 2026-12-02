@@ -31,25 +31,24 @@ class PaginationEndpointTest {
 	}
 
 	@Test
-	void returnPageDataWithOneBasedMeta() throws Exception {
+	void returnPageDataWithOneBasedPageNumber() throws Exception {
 		mockMvc.perform(get("/probe/page").param("page", "2").param("size", "20").param("sort", "title,desc"))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.success").value(true))
-				.andExpect(jsonPath("$.data[0]").value("title:2:20:DESC"))
-				.andExpect(jsonPath("$.meta.page").value(2))
-				.andExpect(jsonPath("$.meta.size").value(20))
-				.andExpect(jsonPath("$.meta.totalItem").value(41))
-				.andExpect(jsonPath("$.meta.totalPage").value(3));
+				.andExpect(jsonPath("$.data.items[0]").value("title:2:20:DESC"))
+				.andExpect(jsonPath("$.data.page").value(2))
+				.andExpect(jsonPath("$.data.size").value(20))
+				.andExpect(jsonPath("$.data.total").value(41))
+				.andExpect(jsonPath("$.data.totalPages").value(3));
 	}
 
 	@Test
-	void rejectSizeAboveMaxWith400AndFieldDetail() throws Exception {
+	void rejectSizeAboveMaxWith400AndFieldInTheMessage() throws Exception {
 		mockMvc.perform(get("/probe/page").param("size", "101"))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.success").value(false))
-				.andExpect(jsonPath("$.error.code").value("VALIDATION_ERROR"))
-				.andExpect(jsonPath("$.error.detail[0].field").value("size"))
-				.andExpect(jsonPath("$.error.detail[0].issue").value("must be between 1 and 100"))
+				.andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
+				.andExpect(jsonPath("$.message").value("size: must be between 1 and 100"))
 				.andExpect(jsonPath("$.data").doesNotExist());
 	}
 
@@ -57,7 +56,7 @@ class PaginationEndpointTest {
 	void rejectSortFieldOutsideWhitelist() throws Exception {
 		mockMvc.perform(get("/probe/page").param("sort", "password"))
 				.andExpect(status().isBadRequest())
-				.andExpect(jsonPath("$.error.detail[0].field").value("sort"));
+				.andExpect(jsonPath("$.message").value("sort: unsupported sort field: password"));
 	}
 
 	@Test
@@ -71,10 +70,10 @@ class PaginationEndpointTest {
 	static class ProbeController {
 
 		@GetMapping("/probe/page")
-		ApiResponse<List<String>> page(@PageParam(sortable = "title") PageQuery query) {
+		ApiResponse<PageResponse<String>> page(@PageParam(sortable = "title") PageQuery query) {
 			Sort.Order order = query.sort().iterator().next();
 			String label = order.getProperty() + ":" + query.page() + ":" + query.size() + ":" + order.getDirection();
-			return PageResponse.of(new PageImpl<>(List.of(label), query.toPageable(), 41));
+			return ApiResponse.ok(PageResponse.of(new PageImpl<>(List.of(label), query.toPageable(), 41)));
 		}
 
 		@GetMapping("/probe/instant")

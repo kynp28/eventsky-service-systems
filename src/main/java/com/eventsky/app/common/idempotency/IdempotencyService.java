@@ -1,6 +1,6 @@
 package com.eventsky.app.common.idempotency;
 
-import com.eventsky.app.common.exception.BaseException;
+import com.eventsky.app.common.exception.BusinessException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -44,8 +44,8 @@ public class IdempotencyService {
 			IdempotencyRecord record = existing.get();
 			if (record.getExpiresAt().isAfter(now)) {
 				if (!record.getRequestHash().equals(requestHash)) {
-					throw new BaseException(HttpStatus.UNPROCESSABLE_ENTITY, IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_BODY,
-							"Idempotency-Key was already used with a different request body");
+					throw new BusinessException(HttpStatus.UNPROCESSABLE_ENTITY,
+							"Idempotency-Key was already used with a different request body", IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_BODY);
 				}
 				if (record.getStatus() == IdempotencyStatus.IN_PROGRESS) {
 					throw inProgress();
@@ -81,8 +81,8 @@ public class IdempotencyService {
 				ref.requestPath(), ref.key());
 	}
 
-	private static BaseException inProgress() {
-		return new BaseException(HttpStatus.CONFLICT, IDEMPOTENCY_KEY_IN_PROGRESS,
-				"A request with this Idempotency-Key is still being processed");
+	private static BusinessException inProgress() {
+		return new BusinessException(HttpStatus.CONFLICT,
+				"A request with this Idempotency-Key is still being processed", IDEMPOTENCY_KEY_IN_PROGRESS);
 	}
 }

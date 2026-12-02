@@ -5,3 +5,8 @@ spring:
 logging:
   level:
     com.eventsky: DEBUG
+
+# Local front end default; CORS_ALLOWED_ORIGIN still overrides it, and other profiles keep the empty (deny all) default.
+eventsky:
+  cors:
+    allowed-origin: ${CORS_ALLOWED_ORIGIN:http://localhost:3000}

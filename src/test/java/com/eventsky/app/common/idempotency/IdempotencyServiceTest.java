@@ -1,6 +1,6 @@
 package com.eventsky.app.common.idempotency;
 
-import com.eventsky.app.common.exception.BaseException;
+import com.eventsky.app.common.exception.BusinessException;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -31,7 +31,7 @@ class IdempotencyServiceTest {
 	}
 
 	private static void assertRejected(ThrowingCallable call, HttpStatus status, String code) {
-		assertThatThrownBy(call).isInstanceOfSatisfying(BaseException.class, ex -> {
+		assertThatThrownBy(call).isInstanceOfSatisfying(BusinessException.class, ex -> {
 			assertThat(ex.getStatus()).isEqualTo(status);
 			assertThat(ex.getCode()).isEqualTo(code);
 		});
