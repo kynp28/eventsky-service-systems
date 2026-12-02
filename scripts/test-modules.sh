@@ -6,7 +6,7 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 BASE=com/eventsky/app
-cd "$ROOT"
+cd "$ROOT/backend"
 
 if [ $# -eq 0 ]; then
   exec bash ./mvnw -B -q test

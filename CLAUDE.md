@@ -1,6 +1,6 @@
 # Eventsky Service Systems — Standard การพัฒนา
 
-โปรเจกต์ backend อยู่ที่ root (Spring Boot 4 / Java 21 / Maven / PostgreSQL + Flyway)
+โปรเจกต์ backend อยู่ที่ `backend/` (Spring Boot 4 / Java 21 / Maven / PostgreSQL + Flyway)
 ทุกครั้งที่ implement ให้ทำตามไฟล์นี้ทั้งหมด และตาม `.claude/software_engineering_ipo_agent_persona.md`
 
 ## 1. ตั้งชื่อ branch
@@ -46,7 +46,7 @@ merge เข้า `develop` ผ่าน Pull Request เท่านั้น 
 
 ## 4. Unit test
 
-- ทุก endpoint ต้องมี test ที่ `src/test/java/com/eventsky/app/modules/<module>/{controller,service}/`
+- ทุก endpoint ต้องมี test ที่ `backend/src/test/java/com/eventsky/app/modules/<module>/{controller,service}/`
 - `XControllerTest` (MockMvc standalone, mock service): ตรวจ status, รูป response, validation ผิด, error จาก service
 - `XControllerSecurityTest` (แยกไฟล์): ตรวจสิทธิ์ role ถูก/ผิด และไม่ล็อกอิน
 - Service test: ตรวจ logic ทั้งทางสำเร็จและทาง error

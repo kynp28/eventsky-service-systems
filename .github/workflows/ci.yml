@@ -13,6 +13,9 @@ jobs:
   unit-test:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend
     steps:
       - name: Check out the code
         uses: actions/checkout@v4
@@ -23,6 +26,7 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
+          cache-dependency-path: backend/pom.xml
 
       # mvnw is stored without the execute bit, so set it here instead of changing the file mode in the repo
       - name: Make the Maven wrapper executable
@@ -36,5 +40,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: surefire-reports
-          path: target/surefire-reports
+          path: backend/target/surefire-reports
           retention-days: 7
